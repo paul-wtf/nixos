@@ -41,6 +41,7 @@ in
   imports = [
     ./home-headless.nix
     ./program-configs/linux/gpg-agent.nix
+    ./program-configs/shared/gemini-cli.nix
   ];
 
   home.username = "paul";
