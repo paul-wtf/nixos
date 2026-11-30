@@ -94,7 +94,7 @@
 
     homeConfigurations."paul@devpod" = home-manager.lib.homeManagerConfiguration {
       pkgs = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };
-      extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer; };
+      extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer llm-agents; };
       modules = [ ./home/home-devpod.nix ];
     };
 
