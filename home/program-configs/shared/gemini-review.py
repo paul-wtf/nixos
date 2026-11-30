@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -18,9 +19,8 @@ For each finding give the severity (critical, important or minor), path:line rel
 repository root, what is wrong, why it matters and a concrete fix. Rank the findings by severity.
 If nothing is worth reporting, say so in one line.
 {focus}
-The change, as a unified diff against {base}:
-
-{diff}"""
+The change is in the file .gemini-review.diff at the repository root, a unified diff against {base}.
+Read it first."""
 
 
 def git(*args, cwd=None):
@@ -54,10 +54,14 @@ def make_worktree(root):
     parent = os.environ.get("GEMINI_REVIEW_WORKDIR") or os.path.expanduser("~/.cache/scratch/gemini-review")
     os.makedirs(parent, exist_ok=True)
     tree = tempfile.mkdtemp(prefix="wt-", dir=parent)
-    git("worktree", "add", "--quiet", "--detach", tree, "HEAD", cwd=root)
-    patch = subprocess.run(["git", "diff", "--binary", "HEAD"], check=True, capture_output=True, cwd=root).stdout
-    if patch:
-        subprocess.run(["git", "apply", "--whitespace=nowarn"], input=patch, check=True, cwd=tree)
+    try:
+        git("worktree", "add", "--quiet", "--detach", tree, "HEAD", cwd=root)
+        patch = subprocess.run(["git", "diff", "--binary", "HEAD"], check=True, capture_output=True, cwd=root).stdout
+        if patch:
+            subprocess.run(["git", "apply", "--whitespace=nowarn"], input=patch, check=True, cwd=tree)
+    except BaseException:
+        remove_worktree(root, tree)
+        raise
     return tree
 
 
@@ -68,8 +72,22 @@ def remove_worktree(root, tree):
 
 
 def run(cmd, tree, log_path):
-    text, result = [], None
+    text, results = [], []
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, cwd=tree)
+    try:
+        read_stream(proc, log_path, text, lambda r: results.append(r))
+    except BaseException:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        raise
+    return proc.wait(), (results[-1] if results else None), "".join(text)
+
+
+def read_stream(proc, log_path, text, on_result):
     with open(log_path, "a") as log:
         def out(s):
             log.write(s)
@@ -102,10 +120,10 @@ def run(cmd, tree, log_path):
                         out(f"  ✗ {msg[0][:140] if msg else ''}\n")
             elif kind == "result":
                 result = ev.get("result") or {}
+                on_result(result)
                 usage = result.get("usage") or {}
                 out(f"\n\n■ {result.get('status')}, {usage.get('total_tokens', '?')} tokens, "
                     f"{result.get('duration_seconds') or 0:.0f} s\n")
-    return proc.wait(), result, "".join(text)
 
 
 def main():
@@ -127,24 +145,32 @@ def main():
     open(log_path, "w").close()
     nvim_log("show", log_path, f"gemini review against {base}")
 
-    prompt = PROMPT.format(base=base, focus=f"\nFocus: {a.focus}\n" if a.focus else "", diff=diff)
+    prompt = PROMPT.format(base=base, focus=f"\nFocus: {a.focus}\n" if a.focus else "")
     cmd = [os.environ["AGY_BIN"], "-p", prompt, "--output-format", "stream-json"]
     if a.model:
         cmd += ["--model", a.model]
 
-    tree = make_worktree(root)
-    try:
-        rc, result, streamed = run(cmd, tree, log_path)
-    finally:
-        remove_worktree(root, tree)
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, lambda signum, frame: sys.exit(128 + signum))
 
-    response = ((result or {}).get("response") or streamed).replace(tree, root).strip()
-    if rc != 0 or (result or {}).get("status") != "SUCCESS" or not response:
-        nvim_log("finish", log_path, "failed")
-        if result and result.get("error"):
-            print(f"gemini-review: {result['error']}", file=sys.stderr)
-        sys.exit(f"gemini-review: agy ended with exit code {rc}, status {(result or {}).get('status')}")
-    nvim_log("finish", log_path, "0")
+    succeeded = False
+    try:
+        tree = make_worktree(root)
+        try:
+            with open(os.path.join(tree, ".gemini-review.diff"), "w") as f:
+                f.write(diff)
+            rc, result, streamed = run(cmd, tree, log_path)
+        finally:
+            remove_worktree(root, tree)
+
+        response = ((result or {}).get("response") or streamed).replace(tree, root).strip()
+        if rc != 0 or (result or {}).get("status") != "SUCCESS" or not response:
+            if result and result.get("error"):
+                print(f"gemini-review: {result['error']}", file=sys.stderr)
+            sys.exit(f"gemini-review: agy ended with exit code {rc}, status {(result or {}).get('status')}")
+        succeeded = True
+    finally:
+        nvim_log("finish", log_path, "0" if succeeded else "failed")
     print(response)
 
 
