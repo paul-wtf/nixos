@@ -1,18 +1,19 @@
 ---
 name: gemini-review
-description: Second review of a change by Gemini, read-only, through the gemini-review command. Use when Paul asks for Gemini to look at, review or check a change, and as an extra final review before opening a pull request for a non-trivial change.
+description: Second review of a change by Gemini through the Antigravity CLI (gemini-review command). Use when Paul asks for Gemini to look at, review or check a change, and as an extra final review before opening a pull request for a non-trivial change.
 ---
 
 # Gemini as second reviewer
 
-`gemini-review` sends the diff of the current branch to Gemini CLI in plan mode (read-only). Gemini
-may read files in the repository for context and cannot change anything. While it runs, its messages
-and tool calls stream into the nvim log pane, so Paul can follow along. The command prints Gemini's
-findings on stdout when it is done.
+`gemini-review` asks Gemini, through the Antigravity CLI (`agy`), to review the diff of the current
+branch. Gemini runs on a throwaway git worktree with the same working tree, so a file it writes never
+reaches the repository, and commands that need approval are denied because nobody can approve them
+in print mode. While it runs, its messages and tool calls stream into the nvim log pane, so Paul can
+follow along. The command prints Gemini's findings on stdout when it is done.
 
 ## Running it
 
-Run it from the repository root:
+Run it from inside the repository:
 
     gemini-review [--base <ref>] [--focus "<what to look at>"] [--model <model>]
 
@@ -34,6 +35,6 @@ Never pass Gemini's output on to Paul as your own review, and never let Gemini c
 
 ## When it fails
 
-- A login or authentication error means Gemini has no valid Google login on this machine. Ask Paul
-  to open Gemini once in nvim (`<leader>G`) and sign in. Do not try to log in yourself.
+- `agy` says it is not signed in: ask Paul to open it once in nvim (`<leader>G`) and sign in with
+  Google. Do not try to log in yourself.
 - A quota or rate-limit error: tell Paul and carry on without the Gemini review.
