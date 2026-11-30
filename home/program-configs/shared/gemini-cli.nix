@@ -20,40 +20,70 @@ let
     nvim-log finish "$f" "$code"
   '';
 
+  managedSettings = (pkgs.formats.json { }).generate "gemini-managed-settings.json" {
+    security.auth.selectedType = "oauth-personal";
+    general.enableAutoUpdate = false;
+    privacy.usageStatisticsEnabled = false;
+    hooks.AfterTool = [{
+      matcher = "run_shell_command";
+      hooks = [{ type = "command"; command = "${shellLogHook}"; }];
+    }];
+  };
+
+  # Gemini writes its own choices into ~/.gemini/settings.json and replaces a home-manager symlink
+  # there. Its read-only system layer is no way out: Gemini skips it unless the directory is owned
+  # by root, and the single-user store is not. So the managed keys are merged into the user file.
+  mergeSettings = pkgs.writeShellScript "gemini-merge-settings" ''
+    f=$1
+    mkdir -p "$(dirname "$f")"
+    current='{}'
+    if [ -L "$f" ]; then
+      rm -f "$f"
+    elif [ -s "$f" ]; then
+      current=$(cat "$f")
+    fi
+    tmp=$(mktemp "$f.XXXXXX")
+    if printf '%s' "$current" | ${lib.getExe pkgs.jq} -s '.[0] * .[1]' - ${managedSettings} > "$tmp"; then
+      chmod 600 "$tmp"
+      mv "$tmp" "$f"
+    else
+      rm -f "$tmp"
+      echo "gemini: could not merge the managed settings into $f, left it as it is" >&2
+    fi
+  '';
+
+  # NO_BROWSER: without a display the Google login would wait for a browser that never opens.
+  geminiWrapped = pkgs.symlinkJoin {
+    name = "gemini-cli-${gemini.version}";
+    paths = [ gemini ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/gemini --set-default NO_BROWSER true
+    '';
+    meta.mainProgram = "gemini";
+  };
+
   geminiReview = pkgs.writeShellApplication {
     name = "gemini-review";
     runtimeInputs = with pkgs; [ git python3 ];
     text = ''
-      export GEMINI_BIN="''${GEMINI_BIN:-${lib.getExe gemini}}"
+      export GEMINI_BIN="''${GEMINI_BIN:-${lib.getExe geminiWrapped}}"
       exec python3 ${./gemini-review.py} "$@"
     '';
   };
 in
 {
-  programs.antigravity-cli = {
-    enable = true;
-    package = gemini;
-    settings = {
-      security.auth.selectedType = "oauth-personal";
-      general.enableAutoUpdate = false;
-      privacy.usageStatisticsEnabled = false;
-      hooks.AfterTool = [{
-        matcher = "run_shell_command";
-        hooks = [{ type = "command"; command = "${shellLogHook}"; }];
-      }];
-    };
-  };
+  home.packages = [ geminiWrapped geminiReview ];
 
-  # Without a display Gemini's Google login would wait for a browser that never opens.
-  home.sessionVariables.NO_BROWSER = "true";
-
-  home.packages = [ geminiReview ];
+  home.activation.geminiSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${mergeSettings} "$HOME/.gemini/settings.json"
+  '';
 
   programs.claude-code.skills.gemini-review = ./gemini-review-skill.md;
 
   programs.neovim.initLua = lib.mkAfter ''
     vim.keymap.set("n", "<leader>G", function()
-      Snacks.terminal.toggle("gemini", { env = { NO_BROWSER = "true" }, win = { position = "right", width = 0.4 } })
+      Snacks.terminal.toggle("gemini", { win = { position = "right", width = 0.4 } })
     end, { desc = "Toggle Gemini" })
   '';
 }
