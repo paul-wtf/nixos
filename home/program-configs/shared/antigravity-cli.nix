@@ -1,4 +1,4 @@
-{ config, lib, pkgs, llm-agents, ... }:
+{ config, lib, pkgs, humanizer, llm-agents, ... }:
 let
   agy = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
   jq = lib.getExe pkgs.jq;
@@ -64,6 +64,20 @@ in
     package = agy;
     # agy saves its own choices and permission grants in settings.json.
     mutableSettings = true;
+    enableMcpIntegration = true;
+
+    skills.humanizer = "${humanizer}";
+
+    mcpServers = {
+      codegraph.tools.codegraph_explore.eager = true;
+
+      # Remote servers that Claude Code receives via claude.ai connectors;
+      # kept out of programs.mcp.servers so Claude Code does not register them twice.
+      paul-wtf-memory.serverUrl = "https://memory.paul.wtf/mcp";
+      cloudflare.serverUrl = "https://mcp.cloudflare.com/mcp";
+      cyperia-glitchtip.serverUrl = "https://glitchtip.cyperia.net/mcp";
+      hetrixtools.serverUrl = "https://mcp.hetrixtools.net";
+    };
   };
 
   home.packages = [ geminiReview ];
