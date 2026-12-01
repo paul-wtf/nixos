@@ -99,5 +99,7 @@
     };
 
     packages.x86_64-linux.home-manager = home-manager.packages.x86_64-linux.home-manager;
+    packages.x86_64-linux.nh = nixpkgs.legacyPackages.x86_64-linux.nh;
+    packages.aarch64-darwin.nh = nixpkgs.legacyPackages.aarch64-darwin.nh;
   };
 }
