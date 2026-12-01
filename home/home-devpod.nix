@@ -41,7 +41,6 @@ in
   imports = [
     ./home-headless.nix
     ./program-configs/linux/gpg-agent.nix
-    ./program-configs/shared/antigravity-cli.nix
   ];
 
   home.username = "paul";

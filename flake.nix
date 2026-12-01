@@ -64,7 +64,7 @@
         home-manager.nixosModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer; };
+          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer llm-agents; };
           home-manager.users.paul = import ./home/home-linux.nix;
         }
       ];
@@ -76,7 +76,7 @@
         home-manager.darwinModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit catppuccin humanizer; };
+          home-manager.extraSpecialArgs = { inherit catppuccin humanizer llm-agents; };
           home-manager.users.paulweber = import ./home/home-darwin.nix;
         }
       ];
