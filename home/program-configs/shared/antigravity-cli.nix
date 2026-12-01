@@ -19,10 +19,10 @@ let
     [ -n "''${NVIM:-}" ] || exit 0
     expr=$(${jq} -r '
       .toolCall
-      | select(.name | test("^(write_to_file|replace_file_content|multi_replace_file_content)$"))
+      | select(.name == "edit_file" or .name == "write_file")
       | .args
-      | { path: (.TargetFile // empty),
-          needle: ((.ReplacementContent // .ReplacementChunks[-1].ReplacementContent // .CodeContent // "")
+      | { path: (.Path // empty),
+          needle: ((.Replacement // .Content // "")
                    | split("\n") | max_by(length) // "" | gsub("^\\s+|\\s+$"; "")) }
       | "v:lua.ClaudeFollow(\"" + (tojson | @base64) + "\")"
     ' <<< "$input") || exit 0
