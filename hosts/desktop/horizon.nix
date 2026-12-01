@@ -7,7 +7,7 @@ let
     inherit (release) version;
 
     src = pkgs.fetchurl {
-      url = "https://github.com/ludovic111/horizon/releases/download/launcher@${release.version}/horizon-launcher-linux-x86_64.tar.gz";
+      url = "https://github.com/horizon-rust/horizon/releases/download/launcher@${release.version}/horizon-launcher-linux-x86_64.tar.gz";
       inherit (release) hash;
     };
     sourceRoot = ".";
@@ -76,7 +76,7 @@ let
 
     meta = {
       description = "Launcher for Horizon, Minecraft: Java Edition rewritten in Rust";
-      homepage = "https://github.com/ludovic111/horizon";
+      homepage = "https://github.com/horizon-rust/horizon";
       license = lib.licenses.mit;
       mainProgram = "horizon-launcher";
       platforms = [ "x86_64-linux" ];

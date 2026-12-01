@@ -5,8 +5,9 @@ set -euo pipefail
 
 dir=$(dirname "$(readlink -f "$0")")
 json="$dir/horizon.json"
+repo="horizon-rust/horizon"
 
-latest=$(curl -fsSL 'https://api.github.com/repos/ludovic111/horizon/releases?per_page=100' \
+latest=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=100" \
   | jq -r '[.[] | select(.prerelease | not)
               | select(.tag_name | test("^launcher@[0-9]+\\.[0-9]+\\.[0-9]+$"))
               | .tag_name | ltrimstr("launcher@")]
@@ -20,7 +21,7 @@ if [[ $latest == "$current" ]]; then
 fi
 
 hash=$(nix --extra-experimental-features 'nix-command flakes' store prefetch-file --json \
-  "https://github.com/ludovic111/horizon/releases/download/launcher@$latest/horizon-launcher-linux-x86_64.tar.gz" \
+  "https://github.com/$repo/releases/download/launcher@$latest/horizon-launcher-linux-x86_64.tar.gz" \
   | jq -r .hash)
 
 jq -n --arg v "$latest" --arg h "$hash" '{version: $v, hash: $h}' > "$json"
