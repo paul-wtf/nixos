@@ -13,15 +13,6 @@ in
 {
   home.packages = [ codegraph ];
 
-  programs.mcp = {
-    enable = true;
-    # Only answers in repos that have a `.codegraph/` index (`codegraph init`).
-    servers.codegraph = {
-      command = lib.getExe codegraph;
-      args = [ "serve" "--mcp" ];
-    };
-  };
-
   # Git's default global excludes file; neither machine sets core.excludesFile.
   xdg.configFile."git/ignore".text = ''
     .codegraph/
@@ -32,7 +23,6 @@ in
   # settings HERE, not at runtime via /config (that would not persist).
   programs.claude-code = {
     enable = true;
-    enableMcpIntegration = true;
 
     settings = {
       # ── existing settings carried over ───────────────────────────────
@@ -86,7 +76,7 @@ in
 
     skills.humanizer = "${humanizer}";
 
-    # Overrides programs.mcp.servers.codegraph to keep Claude's alwaysLoad flag.
+    # Only answers in repos that have a `.codegraph/` index (`codegraph init`).
     mcpServers.codegraph = {
       type = "stdio";
       command = lib.getExe codegraph;
