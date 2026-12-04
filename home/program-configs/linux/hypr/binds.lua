@@ -6,7 +6,7 @@ local mainMod     = "SUPER"
 local terminal    = "kitty"
 local fileManager = "thunar"
 local menu        = "rofi -show drun"
-local screenshot  = "grimblast -f -n copy area"
+local screenshot  = "screenshot save"
 local colorPicker = "hyprpicker -a"
 
 hl.bind(mainMod .. " + RETURN",         hl.dsp.exec_cmd(terminal))
@@ -43,7 +43,21 @@ hl.bind(mainMod .. " + X",              hl.dsp.layout("expel"))         -- detac
 hl.bind(mainMod .. " + U",              hl.dsp.layout("promote"))       -- promote the window into a new column
 
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(screenshot))
-hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("hyprlock"))
+hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd("screenshot edit"))
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("screenshot ocr"))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("clip-pick"))
+
+-- Pinning only applies to floating windows, so a tiled one is floated first.
+hl.bind(mainMod .. " + SHIFT + P", function()
+    local win = hl.get_active_window()
+    if not win then return end
+    if not win.floating then
+        hl.dispatch(hl.dsp.window.float({ action = "enable" }))
+    end
+    hl.dispatch(hl.dsp.window.pin({ action = "toggle" }))
+end)
+
+hl.bind(mainMod .. " + L",        hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("~/.config/quickshell/scripts/theme-switch.sh menu"))
 hl.bind(mainMod .. " + ALT + R",   hl.dsp.exec_cmd("killall -SIGUSR1 gpu-screen-recorder"))
 
@@ -51,6 +65,24 @@ hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+
+local resizeStep = 40
+local arrows = {
+    left  = { dir = "left",  mon = "l", dx = -resizeStep, dy = 0 },
+    right = { dir = "right", mon = "r", dx =  resizeStep, dy = 0 },
+    up    = { dir = "up",    mon = "u", dx = 0,           dy = -resizeStep },
+    down  = { dir = "down",  mon = "d", dx = 0,           dy =  resizeStep },
+}
+for key, a in pairs(arrows) do
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = a.dir }))
+    hl.bind(mainMod .. " + CTRL + " .. key, hl.dsp.window.resize({ x = a.dx, y = a.dy, relative = true }), { repeating = true })
+    -- Without a monitor in that direction Hyprland shows an error instead of doing nothing.
+    hl.bind(mainMod .. " + ALT + " .. key, function()
+        if hl.get_monitor(a.mon) then
+            hl.dispatch(hl.dsp.window.move({ monitor = a.mon }))
+        end
+    end)
+end
 
 -- Workspaces 1-10; key 0 maps to workspace 10.
 for i = 1, 10 do

@@ -19,7 +19,10 @@ let
   };
 in
 {
-  home.packages = [ bridge ];          # makes `rodecaster-volume-bridge --learn` available in the terminal
+  home.packages = [
+    bridge              # makes `rodecaster-volume-bridge --learn` available in the terminal
+    pkgs.alsa-utils     # aseqdump feeds the RØDECaster channels into the Quickshell OSD
+  ];
 
   systemd.user.services.rodecaster-volume-bridge = {
     Unit = {
