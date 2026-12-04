@@ -1,4 +1,25 @@
-{ dotfiles, ... }:
+{ config, pkgs, ... }:
+let
+  players = "tidal-hifi,%any";
+
+  # Prints the path of the cached cover, or nothing (hyprlock then draws no image).
+  cover = pkgs.writeShellScript "lock-cover" ''
+    export PATH=${pkgs.lib.makeBinPath (with pkgs; [ playerctl curl coreutils ])}
+    url=$(playerctl -p ${players} metadata mpris:artUrl 2>/dev/null) || exit 0
+    case "$url" in
+      file://*) echo "''${url#file://}"; exit 0 ;;
+      http*) ;;
+      *) exit 0 ;;
+    esac
+    dir="''${XDG_CACHE_HOME:-$HOME/.cache}/lock-cover"
+    mkdir -p "$dir"
+    ext="''${url##*.}"
+    case "$ext" in png|jpg|jpeg|webp) ;; *) ext=jpg ;; esac
+    f="$dir/$(printf '%s' "$url" | sha1sum | cut -c1-16).$ext"
+    [ -s "$f" ] || curl -sfL --max-time 5 -o "$f" "$url" || exit 0
+    echo "$f"
+  '';
+in
 {
   # Lockscreen in the Catppuccin Mocha/teal look (themed manually since there is
   # no catppuccin-hyprlock module). Background is the blurred system wallpaper.
@@ -15,7 +36,9 @@
 
       # ── Background: blurred wallpaper, slightly darkened ─────────────────────
       background = [{
-        path = "${dotfiles}/wallpapers/firewatchcatpuccinmochagreen.png";
+        # Quickshell's Theme.qml points this at the current theme's wallpaper.
+        path = "${config.home.homeDirectory}/.local/state/quickshell/wallpaper.png";
+        color = "rgb(1e1e2e)";
         blur_passes = 3;
         blur_size = 8;
         brightness = 0.75;
@@ -100,7 +123,31 @@
           halign = "center";
           valign = "bottom";
         }
+        # Now playing
+        {
+          monitor = "";
+          text = ''cmd[update:2000] playerctl -p ${players} metadata --format '{{ artist }} · {{ title }}' 2>/dev/null'';
+          font_family = "JetBrainsMono Nerd Font";
+          font_size = 14;
+          color = "rgb(cdd6f4)";
+          position = "0, 105";
+          halign = "center";
+          valign = "bottom";
+        }
       ];
+
+      image = [{
+        monitor = "";
+        size = 110;
+        rounding = 12;
+        border_size = 2;
+        border_color = "rgb(94e2d5)";
+        reload_time = 2;
+        reload_cmd = "${cover}";
+        position = "0, 150";
+        halign = "center";
+        valign = "bottom";
+      }];
     };
   };
 }

@@ -19,6 +19,17 @@ hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P",              hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J",              hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + Y",              hl.dsp.exec_cmd(colorPicker))
+hl.bind(mainMod .. " + SHIFT + C",      hl.dsp.exec_cmd("rofi -show calc -modi calc -no-show-match -no-sort"))
+hl.bind(mainMod .. " + SHIFT + M",      hl.dsp.exec_cmd("rofi -show emoji -modi emoji"))
+hl.bind(mainMod .. " + W",              hl.dsp.exec_cmd("qs ipc call overview toggle"))
+
+local function setZoom(factor)
+    hl.config({ cursor = { zoom_factor = math.max(1, math.min(factor, 8)) } })
+end
+local function zoom() return hl.get_config("cursor.zoom_factor") end
+hl.bind(mainMod .. " + Z",                function() setZoom(zoom() > 1 and 1 or 2) end)
+hl.bind(mainMod .. " + CTRL + mouse_up",   function() setZoom(zoom() * 1.25) end)
+hl.bind(mainMod .. " + CTRL + mouse_down", function() setZoom(zoom() / 1.25) end)
 
 -- Toggle layout dwindle <-> scrolling. Native now: `hyprctl keyword` no longer
 -- works under the Lua config manager, and hl.get_config/hl.config do the same

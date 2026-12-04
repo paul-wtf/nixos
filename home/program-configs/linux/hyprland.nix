@@ -1,4 +1,4 @@
-{ pkgs, dotfiles, ... }:
+{ pkgs, ... }:
 let
   # Quickshell's Theme.qml hardcodes the same literals in its hyprctl eval
   # payload -- keep them in sync.
@@ -59,9 +59,11 @@ let
     '';
   };
 
+  rofi = pkgs.rofi.override { plugins = [ pkgs.rofi-calc pkgs.rofi-emoji ]; };
+
   clip-pick = pkgs.writeShellApplication {
     name = "clip-pick";
-    runtimeInputs = with pkgs; [ cliphist rofi wl-clipboard ];
+    runtimeInputs = [ pkgs.cliphist rofi pkgs.wl-clipboard ];
     text = ''
       choice=$(cliphist list | rofi -dmenu -p "󰅇" -display-columns 2) || exit 0
       printf '%s' "$choice" | cliphist decode | wl-copy
@@ -105,7 +107,7 @@ in
       animations = ./hypr/animations.lua;
 
       # Autostart lives here rather than in a plain .lua file because it needs
-      # the ${dotfiles} store path interpolated.
+      # store paths interpolated.
       autostart = ''
         hl.on("hyprland.start", function()
             -- UWSM readiness: signals to wayland-wm@hyprland.service that the
@@ -145,8 +147,8 @@ in
             -- takes effect.
             hl.exec_cmd("systemctl --user start pipewire-pulse.service; uwsm app -- tidal-hifi")
 
+            -- Quickshell's Theme.qml sets the image that belongs to the theme.
             hl.exec_cmd("uwsm app -- awww-daemon")
-            hl.exec_cmd("until awww query; do sleep 0.1; done; awww img ${dotfiles}/wallpapers/firewatchcatpuccinmochagreen.png")
             hl.exec_cmd("uwsm app -- steam -silent")
             hl.exec_cmd("uwsm app -- gsr-ui")
             hl.exec_cmd("uwsm app -- Telegram -startintray")
@@ -214,6 +216,11 @@ in
           disable_hyprland_logo = false;
           mouse_move_enables_dpms = true;
           key_press_enables_dpms = true;
+          enable_swallow = true;
+          swallow_regex = "^kitty$";
+          # Matched against the terminal's title: a kitty running nvim or Claude
+          # starts viewers while working and must stay visible.
+          swallow_exception_regex = "(nvim|claude|Claude)";
         };
 
         render = {
@@ -262,8 +269,9 @@ in
         { name = "idle-inhibit-fullscreen"; match = { class = ".*"; }; idle_inhibit = "fullscreen"; }
         { name = "fix-xwayland-drags"; match = { class = "^$"; title = "^$"; xwayland = true; float = true; fullscreen = false; pin = false; }; no_focus = true; }
         { name = "move-hyprland-run"; match = { class = "hyprland-run"; }; move = "20 monitor_h-120"; float = true; }
-        { name = "discord-position"; match = { class = "^discord$"; }; workspace = "2"; }
-        { name = "tidal-position"; match = { class = "^tidal-hifi$"; }; workspace = "2"; }
+        # The XENEON EDGE (workspace 2) shows the Quickshell dashboard instead.
+        { name = "discord-position"; match = { class = "^discord$"; }; workspace = "4"; }
+        { name = "tidal-position"; match = { class = "^tidal-hifi$"; }; workspace = "4"; }
         { name = "steam-bigpicture"; match = { class = "^steam$"; title = "^Steam Big Picture Mode$"; }; monitor = "HDMI-A-1"; fullscreen = true; }
         # Class prefix follows CHROME_WRAPPER, so it is brave-origin now; the optional
         # group keeps the rule working if we ever go back to the regular Brave build.
