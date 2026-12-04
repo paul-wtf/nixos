@@ -24,13 +24,18 @@ in
       { output = "DP-3"; mode = "2560x720@60"; position = "0x3600"; scale = "1.0"; }
     ];
 
+    # The XENEON EDGE's touch panel.
+    device = [ { name = "wch.cn-touchscreen-1"; output = "DP-3"; } ];
+
     workspace_rule = [
       { workspace = "1"; monitor = "HDMI-A-1"; }
-      # Tidal + Discord live here (window_rule in hyprland.nix) and should use
-      # the full strip: a workspace rule beats general.gaps_*, so the runtime
+      # The Quickshell dashboard covers this strip; a window moved here still
+      # gets all of it: a workspace rule beats general.gaps_*, so the runtime
       # `hyprctl eval` of a theme switch cannot put the gaps back.
       { workspace = "2"; monitor = "DP-3"; gaps_in = 0; gaps_out = 0; no_rounding = true; }
       { workspace = "3"; monitor = "DP-2"; gaps_in = 10; gaps_out = 10; }
+      # Tidal (window_rule in hyprland.nix); Discord goes to workspace 3.
+      { workspace = "4"; monitor = "DP-2"; gaps_in = 10; gaps_out = 10; }
     ];
   };
 }
