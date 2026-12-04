@@ -270,7 +270,7 @@ in
         { name = "fix-xwayland-drags"; match = { class = "^$"; title = "^$"; xwayland = true; float = true; fullscreen = false; pin = false; }; no_focus = true; }
         { name = "move-hyprland-run"; match = { class = "hyprland-run"; }; move = "20 monitor_h-120"; float = true; }
         # The XENEON EDGE (workspace 2) shows the Quickshell dashboard instead.
-        { name = "discord-position"; match = { class = "^discord$"; }; workspace = "4"; }
+        { name = "discord-position"; match = { class = "^discord$"; }; workspace = "3"; }
         { name = "tidal-position"; match = { class = "^tidal-hifi$"; }; workspace = "4"; }
         { name = "steam-bigpicture"; match = { class = "^steam$"; title = "^Steam Big Picture Mode$"; }; monitor = "HDMI-A-1"; fullscreen = true; }
         # Class prefix follows CHROME_WRAPPER, so it is brave-origin now; the optional
