@@ -10,10 +10,6 @@
   # resolution instead of simpledrm/efifb.
   boot.initrd.kernelModules = [ "amdgpu" ];
 
-  # systemd-initrd applies console.keyMap ("de", common/locale.nix) already
-  # BEFORE the LUKS passphrase prompt — scripted initrd cannot do that.
-  boot.initrd.systemd.enable = true;
-
   # Hibernate: resume from the swap LV inside the LUKS container (see disko.nix).
   boot.resumeDevice = "/dev/vg0/swap";
 

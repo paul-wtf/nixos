@@ -1,5 +1,10 @@
 { pkgs, lib, tidaluna, gsr-ui-nix, llm-agents, ... }:
 let
+  gsr = gsr-ui-nix.packages.${pkgs.stdenv.hostPlatform.system};
+  # gsr-ui-nix builds upstream HEAD; the video tools added in gsr-ui 2.0 need these, the flake does not list them yet.
+  gsr-ui = gsr.gpu-screen-recorder-ui.overrideAttrs (old: {
+    buildInputs = old.buildInputs ++ [ pkgs.ffmpeg pkgs.libva pkgs.libglvnd ];
+  });
   # tidal-hifi (TidaLuna) wrapped to pin Electron's safeStorage to
   # gnome-libsecret. Otherwise 'auto' picks a backend inconsistently under
   # Hyprland, luna-trust-store.enc cannot be decrypted and TidaLuna asks for
@@ -140,19 +145,17 @@ in
   # same override arguments the upstream module passes in.
   # ui.enable sets up the security wrapper for gsr-global-hotkeys
   # (cap_setuid+ep); the overlay itself is started from hyprland.nix.
-  programs.gpu-screen-recorder = let
-    gsr = gsr-ui-nix.packages.${pkgs.stdenv.hostPlatform.system};
-  in {
+  programs.gpu-screen-recorder = {
     package         = gsr.gpu-screen-recorder;
     enable          = true;
     ui.enable       = true;
-    ui.package      = gsr.gpu-screen-recorder-ui;
+    ui.package      = gsr-ui;
     ui.notifPackage = gsr.gpu-screen-recorder-notification;
   };
   # gsr-ui-nix wraps every binary in a GApps shell script, which the
   # security-wrapper integrity check rejects; point at the ELF behind it.
   security.wrappers."gsr-global-hotkeys".source = lib.mkForce
-    "${gsr-ui-nix.packages.${pkgs.stdenv.hostPlatform.system}.gpu-screen-recorder-ui}/bin/.gsr-global-hotkeys-wrapped";
+    "${gsr-ui}/bin/.gsr-global-hotkeys-wrapped";
   programs.git = {
     enable = true;
     lfs.enable = true;
