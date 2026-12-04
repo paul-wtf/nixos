@@ -75,13 +75,13 @@ local arrows = {
 }
 for key, a in pairs(arrows) do
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = a.dir }))
+    hl.bind(mainMod .. " + CTRL + " .. key, hl.dsp.window.resize({ x = a.dx, y = a.dy, relative = true }), { repeating = true })
     -- Without a monitor in that direction Hyprland shows an error instead of doing nothing.
-    hl.bind(mainMod .. " + CTRL + " .. key, function()
+    hl.bind(mainMod .. " + ALT + " .. key, function()
         if hl.get_monitor(a.mon) then
             hl.dispatch(hl.dsp.window.move({ monitor = a.mon }))
         end
     end)
-    hl.bind(mainMod .. " + ALT + " .. key,   hl.dsp.window.resize({ x = a.dx, y = a.dy, relative = true }), { repeating = true })
 end
 
 -- Workspaces 1-10; key 0 maps to workspace 10.

@@ -146,7 +146,7 @@ in
             hl.exec_cmd("systemctl --user start pipewire-pulse.service; uwsm app -- tidal-hifi")
 
             hl.exec_cmd("uwsm app -- awww-daemon")
-            hl.exec_cmd("sleep 1; awww img ${dotfiles}/wallpapers/firewatchcatpuccinmochagreen.png")
+            hl.exec_cmd("until awww query; do sleep 0.1; done; awww img ${dotfiles}/wallpapers/firewatchcatpuccinmochagreen.png")
             hl.exec_cmd("uwsm app -- steam -silent")
             hl.exec_cmd("uwsm app -- gsr-ui")
             hl.exec_cmd("uwsm app -- Telegram -startintray")
@@ -231,6 +231,9 @@ in
 
         input = {
           kb_layout = "de";
+          numlock_by_default = true;
+          repeat_rate = 35;
+          repeat_delay = 300;
           accel_profile = "flat";
           follow_mouse = 1;
           sensitivity = -0.1;
@@ -266,6 +269,19 @@ in
         # group keeps the rule working if we ever go back to the regular Brave build.
         { name = "bitwarden-extension"; match = { class = "^brave(-origin)?-nngceckbapebfimnlniiiahkandclblb-Default$"; }; float = true; }
         { name = "thunar-file-operation-float"; match = { class = "^thunar$"; title = "^File Operation Progress$"; }; float = true; size = "600 300"; center = true; }
+        { name = "pavucontrol-float"; match = { class = "^org[.]pulseaudio[.]pavucontrol$"; }; float = true; size = "900 600"; center = true; }
+        { name = "portal-file-chooser"; match = { class = "^xdg-desktop-portal-gtk$"; }; float = true; size = "1100 700"; center = true; }
+        { name = "file-dialog-float"; match = { title = "^(Open File|Open Files|Open Folder|Save File|Save As|Select a File|Choose Files?)$"; }; float = true; size = "1100 700"; center = true; }
+        { name = "steam-friends-float"; match = { class = "^steam$"; title = "^Friends List$"; }; float = true; size = "420 720"; }
+        {
+          name = "picture-in-picture";
+          match = { title = "^Picture[- ]in[- ][Pp]icture$"; };
+          float = true;
+          pin = true;
+          keep_aspect_ratio = true;
+          size = "640 360";
+          move = [ "(monitor_w-window_w-30)" "(monitor_h-window_h-30)" ];
+        }
       ];
     };
   };

@@ -1,5 +1,10 @@
-{ ... }:
+{ lib, pkgs, ... }:
+let
+  imageTypes = [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" ];
+in
 {
+  home.packages = [ pkgs.feh ];
+
   # Default applications for file types (writes ~/.config/mimeapps.list)
   xdg.mimeApps = {
     enable = true;
@@ -15,7 +20,7 @@
       "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
       "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
       "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
-    };
+    } // lib.genAttrs (map (t: "image/${t}") imageTypes) (_: "feh.desktop");
     associations.added = {
       "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
       "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
