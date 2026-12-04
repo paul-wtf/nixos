@@ -220,7 +220,8 @@ in
           swallow_regex = "^kitty$";
           # Matched against the terminal's title: a kitty running nvim or Claude
           # starts viewers while working and must stay visible.
-          swallow_exception_regex = "(nvim|claude|Claude)";
+          # Hyprland full-matches this against the whole title.
+          swallow_exception_regex = ".*(nvim|[Cc]laude).*";
         };
 
         render = {
