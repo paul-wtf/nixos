@@ -12,6 +12,61 @@ let
 
   rgb  = hex: "rgb(${hex})";
   rgba = hex: alpha: "rgba(${hex}${alpha})";
+
+  screenshot = pkgs.writeShellApplication {
+    name = "screenshot";
+    runtimeInputs = with pkgs; [
+      grimblast
+      satty
+      (tesseract.override { enableLanguages = [ "deu" "eng" ]; })
+      wl-clipboard
+      libnotify
+    ];
+    text = ''
+      dir="$HOME/Pictures/Screenshots"
+      mkdir -p "$dir"
+      file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+
+      grab() {
+        tmp=$(mktemp --suffix .png)
+        trap 'rm -f "$tmp"' EXIT
+        grimblast -f save area "$tmp" >/dev/null
+      }
+
+      case "''${1:-}" in
+        save)
+          exec grimblast -f -n copysave area "$file"
+          ;;
+        edit)
+          grab || exit 0
+          satty --filename "$tmp" --output-filename "$file" --copy-command wl-copy --early-exit
+          ;;
+        ocr)
+          grab || exit 0
+          text=$(tesseract "$tmp" - -l deu+eng 2>/dev/null)
+          if [ -z "''${text//[[:space:]]/}" ]; then
+            notify-send -a screenshot "OCR" "No text recognised"
+            exit 0
+          fi
+          printf '%s' "$text" | wl-copy
+          notify-send -a screenshot "OCR: text copied" "''${text:0:200}"
+          ;;
+        *)
+          echo "usage: screenshot {save|edit|ocr}" >&2
+          exit 1
+          ;;
+      esac
+    '';
+  };
+
+  clip-pick = pkgs.writeShellApplication {
+    name = "clip-pick";
+    runtimeInputs = with pkgs; [ cliphist rofi wl-clipboard ];
+    text = ''
+      choice=$(cliphist list | rofi -dmenu -p "󰅇" -display-columns 2) || exit 0
+      printf '%s' "$choice" | cliphist decode | wl-copy
+    '';
+  };
 in
 {
   # XWayland starts with an empty RESOURCE_MANAGER property because nothing in a
@@ -186,6 +241,8 @@ in
         };
 
         xwayland = { enabled = true; force_zero_scaling = true; };
+
+        binds = { workspace_back_and_forth = true; };
       };
 
       gesture = [ { fingers = 3; direction = "horizontal"; action = "workspace"; } ];
@@ -198,6 +255,8 @@ in
 
       window_rule = [
         { name = "suppress-maximize-events"; match = { class = ".*"; }; suppress_event = "maximize"; }
+        # Controller-only gaming produces no input, so hypridle would blank a running game.
+        { name = "idle-inhibit-fullscreen"; match = { class = ".*"; }; idle_inhibit = "fullscreen"; }
         { name = "fix-xwayland-drags"; match = { class = "^$"; title = "^$"; xwayland = true; float = true; fullscreen = false; pin = false; }; no_focus = true; }
         { name = "move-hyprland-run"; match = { class = "hyprland-run"; }; move = "20 monitor_h-120"; float = true; }
         { name = "discord-position"; match = { class = "^discord$"; }; workspace = "2"; }
@@ -223,5 +282,10 @@ in
     export QT_STYLE_OVERRIDE=kvantum
   '';
 
-  home.packages = with pkgs; [ rofi quickshell jq cava awww playerctl ];
+  services.hyprpolkitagent.enable = true;
+
+  services.cliphist.enable = true;
+  services.wl-clip-persist.enable = true;
+
+  home.packages = with pkgs; [ rofi quickshell jq cava awww playerctl screenshot clip-pick ];
 }

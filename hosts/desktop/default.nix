@@ -28,6 +28,7 @@
       ./rodecaster-volume-bridge.nix
       ./mangohud.nix
       ./hyprland-monitors.nix
+      ./idle.nix
       ./sundara-eq.nix
     ];
   networking.hostName = "paul-desktop";
