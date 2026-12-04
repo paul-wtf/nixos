@@ -12,7 +12,7 @@
     ./lact.nix
     ./streamcontroller.nix
     ./tiny4linux.nix
-    ./horizon.nix
+    # ./horizon.nix  # github.com/horizon-rust/horizon returns 404 since 2026-12-04, release tarball unfetchable
     ./augustus.nix
     ./logitech.nix
     ./vr.nix
