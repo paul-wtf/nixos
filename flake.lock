@@ -72,11 +72,11 @@
     "dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1796507361,
-        "narHash": "sha256-oSAsGA47IzB4fIa4E+Ugcf7+ShikEGVdB4ifE0vhT1g=",
+        "lastModified": 1796582291,
+        "narHash": "sha256-0uQq960nBfiM5fRS5+mqWBOxPPDB5B47OTXJLA03fjM=",
         "owner": "paul-wtf",
         "repo": "dotfiles",
-        "rev": "46f7ce5d0707061773e64ebf2417a3af17f3a988",
+        "rev": "5f211957b674e430cbede8d3c9931fbe4216ea42",
         "type": "github"
       },
       "original": {
