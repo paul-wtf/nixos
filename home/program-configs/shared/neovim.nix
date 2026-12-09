@@ -49,7 +49,7 @@ let
       # The log a progress call belongs to: the one of `nvim-log run` around it, else the
       # Claude task file or nvim-log file the nearest ancestor writes its stdout to.
       log_target() {
-        if [ -n "''${NVIM_LOG_FILE:-}" ]; then printf '%s' "$NVIM_LOG_FILE"; return; fi
+        if [ -n "''${CLAUDE_NVIM_LOG:-}" ]; then printf '%s' "$CLAUDE_NVIM_LOG"; return; fi
         local pid=$$ out stat
         while [ "$pid" -gt 1 ]; do
           out=$(readlink "/proc/$pid/fd/1" 2> /dev/null) || out=""
@@ -75,7 +75,7 @@ let
           if [ -z "''${NVIM:-}" ] && [ -z "$lines" ]; then exec "$@"; fi
           new_log "$title"
           call show --arg path "$log_file" --arg title "$title"
-          export NVIM_LOG_FILE=$log_file
+          export CLAUDE_NVIM_LOG=$log_file
           set +e
           if [ -n "$lines" ]; then
             "$@" >> "$log_file" 2>&1
