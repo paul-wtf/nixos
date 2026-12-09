@@ -264,6 +264,8 @@ let
   '';
 in
 {
+  imports = [ ./neovim-go.nix ];
+
   home.packages = [ nvimLog ];
 
   programs.claude-code.settings.hooks = {
@@ -305,11 +307,14 @@ in
     plugins = with pkgs.vimPlugins; [
       (nvim-treesitter.withPlugins (p: with p; [
         bash c diff dockerfile fish git_config gitcommit gitignore go gomod
-        java json kotlin lua make markdown markdown_inline nix python rust
-        toml vim vimdoc yaml
+        gosum gotmpl gowork java json kotlin lua make markdown markdown_inline
+        nix python rust toml vim vimdoc yaml
       ]))
+      nvim-treesitter-textobjects
       nvim-lspconfig
       blink-cmp
+      friendly-snippets
+      mini-pairs
       lualine-nvim
       nvim-web-devicons
       which-key-nvim
@@ -413,13 +418,31 @@ in
           virtual_text = { current_line = true },
           severity_sort = true,
         })
+        vim.lsp.inlay_hint.enable(true)
+        vim.lsp.codelens.enable(true)
         vim.api.nvim_create_autocmd("LspAttach", {
           callback = function(ev)
-            local opts = { buffer = ev.buf }
-            map("n", "gd", vim.lsp.buf.definition, opts)
+            local fzf = require("fzf-lua")
+            local function opts(desc) return { buffer = ev.buf, desc = desc } end
+            map("n", "gd", vim.lsp.buf.definition, opts("Definition"))
+            map("n", "gD", vim.lsp.buf.declaration, opts("Declaration"))
             -- nowait: the built-in grn/grr/gra mappings would otherwise delay gr.
-            map("n", "gr", vim.lsp.buf.references, vim.tbl_extend("force", opts, { nowait = true }))
-            map("n", "<leader>rn", vim.lsp.buf.rename, opts)
+            map("n", "gr", fzf.lsp_references, vim.tbl_extend("force", opts("References"), { nowait = true }))
+            map("n", "gI", fzf.lsp_implementations, opts("Implementations"))
+            map("n", "gy", fzf.lsp_typedefs, opts("Type definition"))
+            map("n", "<leader>rn", vim.lsp.buf.rename, opts("Rename"))
+            map({ "n", "v" }, "<leader>ca", fzf.lsp_code_actions, opts("Code actions"))
+            map("n", "<leader>cf", function() vim.lsp.buf.format({ async = true }) end, opts("Format"))
+            map("n", "<leader>cs", fzf.lsp_document_symbols, opts("Symbols in file"))
+            map("n", "<leader>cS", fzf.lsp_live_workspace_symbols, opts("Symbols in workspace"))
+            map("n", "<leader>ci", fzf.lsp_incoming_calls, opts("Incoming calls"))
+            map("n", "<leader>co", fzf.lsp_outgoing_calls, opts("Outgoing calls"))
+            map("n", "<leader>cd", fzf.diagnostics_document, opts("Diagnostics in file"))
+            map("n", "<leader>cD", fzf.diagnostics_workspace, opts("Diagnostics in workspace"))
+            map("n", "<leader>cl", vim.lsp.codelens.run, opts("Run code lens"))
+            map("n", "<leader>ch", function()
+              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 })
+            end, opts("Toggle inlay hints"))
           end,
         })
 
@@ -427,8 +450,8 @@ in
         require("blink.cmp").setup({
           keymap = {
             preset = "none",
-            ["<Tab>"] = { "select_next", "fallback" },
-            ["<S-Tab>"] = { "select_prev", "fallback" },
+            ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
+            ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback" },
             ["<CR>"] = { "accept", "fallback" },
             ["<C-Space>"] = { "show", "show_documentation", "hide_documentation" },
             ["<C-e>"] = { "hide", "fallback" },
@@ -437,17 +460,43 @@ in
             list = { selection = { preselect = false, auto_insert = false } },
             documentation = { auto_show = true },
           },
-          sources = { default = { "lsp", "path", "buffer" } },
+          signature = { enabled = true },
+          sources = { default = { "lsp", "path", "snippets", "buffer" } },
         })
+        require("mini.pairs").setup({})
+
+        -- ── Text objects ────────────────────────────────────────
+        require("nvim-treesitter-textobjects").setup({
+          select = { lookahead = true },
+          move = { set_jumps = true },
+        })
+        local tso_select = require("nvim-treesitter-textobjects.select")
+        for key, capture in pairs({
+          af = "@function.outer", ["if"] = "@function.inner",
+          ac = "@class.outer", ic = "@class.inner",
+          aa = "@parameter.outer", ia = "@parameter.inner",
+        }) do
+          map({ "x", "o" }, key, function() tso_select.select_textobject(capture, "textobjects") end)
+        end
+        local tso_move = require("nvim-treesitter-textobjects.move")
+        for key, capture in pairs({ f = "@function.outer", y = "@class.outer" }) do
+          map({ "n", "x", "o" }, "]" .. key, function() tso_move.goto_next_start(capture, "textobjects") end)
+          map({ "n", "x", "o" }, "[" .. key, function() tso_move.goto_previous_start(capture, "textobjects") end)
+        end
 
         -- ── UI ──────────────────────────────────────────────────
-        require("lualine").setup({ options = { globalstatus = true } })
+        require("lualine").setup({
+          options = { globalstatus = true },
+          sections = { lualine_x = { "lsp_status", "encoding", "fileformat", "filetype" } },
+        })
         require("which-key").setup({})
-        require("snacks").setup({})
+        require("snacks").setup({ explorer = { enabled = true } })
+        map("n", "<leader>e", function() Snacks.explorer() end, { desc = "File explorer" })
 
         -- ── Finder ──────────────────────────────────────────────
         local fzf = require("fzf-lua")
         fzf.setup({})
+        fzf.register_ui_select()
         map("n", "<leader>ff", fzf.files, { desc = "Find files" })
         map("n", "<leader>fg", fzf.live_grep, { desc = "Grep" })
         map("n", "<leader>fb", fzf.buffers, { desc = "Buffers" })
@@ -476,7 +525,10 @@ in
             split_width_percentage = 0.40,
           },
         })
-        require("which-key").add({ { "<leader>a", group = "Claude" }, { "<leader>f", group = "Find" }, { "<leader>g", group = "Git" } })
+        require("which-key").add({
+          { "<leader>a", group = "Claude" }, { "<leader>c", group = "Code" },
+          { "<leader>f", group = "Find" }, { "<leader>g", group = "Git" },
+        })
         map("n", "<leader>ac", "<cmd>ClaudeCode<cr>", { desc = "Toggle Claude" })
         map("n", "<leader>af", "<cmd>ClaudeCodeFocus<cr>", { desc = "Focus Claude" })
         map("n", "<leader>ar", "<cmd>ClaudeCode --resume<cr>", { desc = "Resume session" })
