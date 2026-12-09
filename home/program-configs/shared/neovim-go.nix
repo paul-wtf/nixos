@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 {
   programs.neovim = {
-    extraPackages = with pkgs; [ gopls delve gomodifytags impl ];
+    extraPackages = with pkgs; [ go gopls delve gomodifytags impl ];
 
     plugins = with pkgs.vimPlugins; [
       nvim-dap
