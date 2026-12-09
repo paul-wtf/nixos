@@ -490,7 +490,8 @@ in
           sections = { lualine_x = { "lsp_status", "encoding", "fileformat", "filetype" } },
         })
         require("which-key").setup({})
-        require("snacks").setup({})
+        require("snacks").setup({ explorer = { enabled = true } })
+        map("n", "<leader>e", function() Snacks.explorer() end, { desc = "File explorer" })
 
         -- ── Finder ──────────────────────────────────────────────
         local fzf = require("fzf-lua")
