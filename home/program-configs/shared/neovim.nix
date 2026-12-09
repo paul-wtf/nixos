@@ -42,8 +42,21 @@ let
         mkdir -p "$dir"
         find "$dir" -name '*.log' -mtime +7 -delete 2> /dev/null || true
         slug=$(printf '%s' "$1" | tr -cs 'A-Za-z0-9._-' '-' | cut -c1-40)
-        log_file="$dir/$(date +%Y%m%d-%H%M%S)-$slug.log"
+        log_file=$(realpath -m "$dir/$(date +%Y%m%d-%H%M%S)-$slug.log")
         : > "$log_file"
+      }
+
+      # The log a progress call belongs to: the one of `nvim-log run` around it, else the
+      # Claude task file or nvim-log file the nearest ancestor writes its stdout to.
+      log_target() {
+        if [ -n "''${CLAUDE_NVIM_LOG:-}" ]; then printf '%s' "$CLAUDE_NVIM_LOG"; return; fi
+        local pid=$$ out stat
+        while [ "$pid" -gt 1 ]; do
+          out=$(readlink "/proc/$pid/fd/1" 2> /dev/null) || out=""
+          case $out in */tasks/*.output|*/nvim-log/*.log) printf '%s' "$out"; return ;; esac
+          stat=$(cat "/proc/$pid/stat" 2> /dev/null) || return 0
+          read -r _ pid _ <<< "''${stat##*) }"
+        done
       }
 
       [ $# -gt 0 ] || usage
@@ -62,6 +75,7 @@ let
           if [ -z "''${NVIM:-}" ] && [ -z "$lines" ]; then exec "$@"; fi
           new_log "$title"
           call show --arg path "$log_file" --arg title "$title"
+          export CLAUDE_NVIM_LOG=$log_file
           set +e
           if [ -n "$lines" ]; then
             "$@" >> "$log_file" 2>&1
@@ -72,7 +86,7 @@ let
             rc=''${PIPESTATUS[0]}
           fi
           set -e
-          call finish --argjson code "$rc"
+          call finish --arg path "$log_file" --argjson code "$rc"
           exit "$rc"
           ;;
         pipe)
@@ -81,7 +95,7 @@ let
           new_log "$title"
           call show --arg path "$log_file" --arg title "$title"
           tee -a "$log_file"
-          call finish
+          call finish --arg path "$log_file"
           ;;
         show)
           [ $# -ge 1 ] || usage
@@ -89,7 +103,13 @@ let
           ;;
         progress)
           [ $# -ge 2 ] || usage
-          call progress --argjson current "$1" --argjson total "$2" --arg message "''${*:3}"
+          target=$(log_target)
+          if [ -n "$target" ]; then
+            call progress --argjson current "$1" --argjson total "$2" --arg message "''${*:3}" \
+              --arg path "$target"
+          else
+            call progress --argjson current "$1" --argjson total "$2" --arg message "''${*:3}"
+          fi
           ;;
         finish)
           [ $# -ge 1 ] || usage
@@ -116,6 +136,31 @@ let
   # <project> is the directory of transcript_path.
   setProject = ''project=/tmp/claude-$(id -u)/$(basename "$(dirname "$($jq -r .transcript_path <<< "$input")")")'';
 
+  setState = ''state="''${XDG_STATE_HOME:-$HOME/.local/state}/nvim-log/tools"; mkdir -p "$state"'';
+
+  # Claude Code runs each command as `bash -c '... && eval '<command>' ...'` with stdout on its
+  # task file, so the shell whose argv holds the quoted command names the file.
+  wrapperNeedle = pkgs.writeText "claude-nvim-wrapper-needle.jq" ''
+    "eval '" + (.tool_input.command | gsub("'"; "'\"'\"'")) + "'"
+  '';
+
+  taskShells = ''
+    needle=$($jq -r -f ${wrapperNeedle} <<< "$input")
+    first=''${needle%%$'\n'*}
+    task_shells() {
+      local f c out
+      for f in $(grep -laF -- "$first" /proc/[0-9]*/cmdline 2> /dev/null); do
+        c=$(tr '\0' '\1' 2> /dev/null < "$f") || continue
+        [[ $c == *"$needle"* ]] || continue
+        out=$(readlink "''${f%cmdline}fd/1" 2> /dev/null) || continue
+        case $out in "$project"/*/tasks/*.output) ;; *) continue ;; esac
+        f=''${f#/proc/}
+        echo "''${f%%/*} $out"
+      done
+    }
+    claim() { ( set -C; : > "$state/$(basename "$1" .output).claim" ) 2> /dev/null; }
+  '';
+
   backgroundLogScript = pkgs.writeShellScript "claude-nvim-background-log" ''
     [ -n "''${NVIM:-}" ] || exit 0
     input=$(cat)
@@ -124,9 +169,21 @@ let
     [ -n "$task" ] || exit 0
     title=$($jq -r '.tool_input.description // .tool_input.command' <<< "$input")
     ${setProject}
+    ${setState}
+    ${taskShells}
     for _ in 1 2 3 4 5 6 7 8 9 10; do
       for f in "$project"/*/tasks/"$task".output; do
-        [ -e "$f" ] && exec ${lib.getExe nvimLog} show "$f" "$title"
+        [ -e "$f" ] || continue
+        claim "$f" || true
+        ${lib.getExe nvimLog} show "$f" "$title"
+        [ -d /proc/self ] || exit 0
+        pid=""
+        while read -r p out; do [ "$out" = "$f" ] && pid=$p; done < <(task_shells)
+        (
+          [ -z "$pid" ] || ${pkgs.coreutils}/bin/tail --pid="$pid" -f /dev/null
+          exec ${lib.getExe nvimLog} finish "$f"
+        ) < /dev/null > /dev/null 2>&1 &
+        exit 0
       done
       sleep 0.1
     done
@@ -134,9 +191,8 @@ let
   '';
 
   # Foreground commands also write to a task file, which Claude Code deletes when they end and
-  # the payload never names, so the file that appears after this hook is taken as theirs.
-  # Rewriting the command via updatedInput instead makes permission rules and the safety
-  # checks judge the wrapper rather than the command.
+  # the payload never names. Rewriting the command via updatedInput instead makes permission
+  # rules and the safety checks judge the wrapper rather than the command.
   foregroundLogScript = pkgs.writeShellScript "claude-nvim-foreground-log" ''
     [ -n "''${NVIM:-}" ] || exit 0
     jq=${lib.getExe pkgs.jq}
@@ -145,21 +201,29 @@ let
       and (.tool_input.command | contains("nvim-log") | not)' <<< "$input" > /dev/null || exit 0
     tool=$($jq -r '.tool_use_id' <<< "$input")
     title=$($jq -r '.tool_input.description // (.tool_input.command | split("\n")[0])' <<< "$input")
-    state="''${XDG_STATE_HOME:-$HOME/.local/state}/nvim-log/tools"
-    mkdir -p "$state"
+    ${setState}
     find "$state" -type f -mmin +60 -delete 2> /dev/null || true
     : > "$state/$tool.pending"
     shopt -s nullglob
     ${setProject}
+    ${taskShells}
     before=" $(echo "$project"/*/tasks/*.output) "
     (
       sleep 2
       rm -f "$state/$tool.pending"
       [ -e "$state/$tool.done" ] && { rm -f "$state/$tool.done"; exit 0; }
+      pick() {
+        echo "$1" > "$state/$tool.path"
+        exec ${lib.getExe nvimLog} show "$1" "$title"
+      }
+      if [ -d /proc/self ]; then
+        while read -r _ f; do claim "$f" && pick "$f"; done < <(task_shells)
+        exit 0
+      fi
+      # Without /proc the newest unclaimed file is the best guess.
       for f in "$project"/*/tasks/*.output; do
         case $before in *" $f "*) continue ;; esac
-        echo "$f" > "$state/$tool.path"
-        exec ${lib.getExe nvimLog} show "$f" "$title"
+        claim "$f" && pick "$f"
       done
     ) < /dev/null > /dev/null 2>&1 &
   '';
@@ -453,16 +517,34 @@ in
         end
 
         -- ── Claude log pane (fed by nvim-log) ───────────────────
-        local log = {}
+        local logs = {}
+        local log_seq = 0
+        local log_hiding = false
+        local log_min_width = 40
+        local log_max = 4
 
-        local function log_win_valid()
-          return log.win and vim.api.nvim_win_is_valid(log.win)
+        local function win_valid(w)
+          return w ~= nil and vim.api.nvim_win_is_valid(w)
         end
 
-        local function log_winbar()
-          if not log_win_valid() then return end
-          local s = " " .. (log.title or "")
-          local p = log.progress
+        local function log_visible()
+          for _, l in ipairs(logs) do
+            if win_valid(l.win) then return true end
+          end
+          return false
+        end
+
+        local function log_find(path)
+          if not path then return end
+          for i = #logs, 1, -1 do
+            if logs[i].path == path then return logs[i] end
+          end
+        end
+
+        local function log_winbar(l)
+          if not win_valid(l.win) then return end
+          local s = " " .. (l.title or "")
+          local p = l.progress
           if p then
             if p.total and p.total > 0 then
               local filled = math.floor(20 * math.min(p.current / p.total, 1) + 0.5)
@@ -471,96 +553,197 @@ in
             end
             if p.message and p.message ~= "" then s = s .. "  " .. p.message end
           end
-          if log.finished then
-            if log.failed then s = s .. "  ✗ failed"
-            elseif log.code == nil then s = s .. "  · done"
-            elseif log.code == 0 then s = s .. "  ✓"
-            else s = s .. "  ✗ exit " .. log.code end
+          if l.finished then
+            if l.failed then s = s .. "  ✗ failed"
+            elseif l.code == nil then s = s .. "  · done"
+            elseif l.code == 0 then s = s .. "  ✓"
+            else s = s .. "  ✗ exit " .. l.code end
           end
-          vim.wo[log.win].winbar = (s:gsub("%%", "%%%%"))
+          vim.wo[l.win].winbar = (s:gsub("%%", "%%%%"))
         end
 
-        local function log_show_win()
-          if log_win_valid() then
-            vim.api.nvim_win_set_buf(log.win, log.buf)
+        local function log_equalize()
+          local wins, total = {}, 0
+          for _, l in ipairs(logs) do
+            if win_valid(l.win) then
+              table.insert(wins, l.win)
+              total = total + vim.api.nvim_win_get_width(l.win)
+            end
+          end
+          for i = 1, #wins - 1 do
+            vim.api.nvim_win_set_width(wins[i], math.floor(total / #wins))
+          end
+        end
+
+        local function log_layout()
+          for i, l in ipairs(logs) do
+            if not win_valid(l.win) then
+              local left, right = logs[i - 1] and logs[i - 1].win, nil
+              for j = i + 1, #logs do
+                if win_valid(logs[j].win) then right = logs[j].win; break end
+              end
+              local opts
+              if left then
+                opts = { split = "right", win = left }
+              elseif right then
+                opts = { split = "left", win = right }
+              else
+                local anchor = editor_window() or vim.api.nvim_get_current_win()
+                opts = {
+                  split = "below",
+                  win = anchor,
+                  height = math.max(8, math.floor(vim.api.nvim_win_get_height(anchor) * 0.35)),
+                }
+              end
+              l.win = vim.api.nvim_open_win(l.buf, false, opts)
+              local wo = vim.wo[l.win]
+              wo.number, wo.relativenumber, wo.cursorline = false, false, false
+              wo.signcolumn, wo.colorcolumn, wo.winfixheight = "no", "", true
+            end
+            log_winbar(l)
+          end
+          log_equalize()
+        end
+
+        local function log_drop(l)
+          if l.job then pcall(vim.fn.jobstop, l.job) end
+          if win_valid(l.win) then pcall(vim.api.nvim_win_close, l.win, true) end
+          if vim.api.nvim_buf_is_valid(l.buf) then
+            vim.api.nvim_buf_delete(l.buf, { force = true })
+          end
+        end
+
+        local function log_remove(l)
+          for i, x in ipairs(logs) do
+            if x == l then table.remove(logs, i); break end
+          end
+          log_drop(l)
+        end
+
+        local function log_new(title, kind)
+          log_seq = log_seq + 1
+          local l = { buf = vim.api.nvim_create_buf(false, true), title = title, kind = kind, seq = log_seq }
+          local slot, stale = nil, {}
+          for i, x in ipairs(logs) do
+            if x.finished or x.kind == "progress" then
+              if slot then table.insert(stale, x) else slot = i end
+            end
+          end
+          if not slot then
+            local anchor = editor_window()
+            local width = anchor and vim.api.nvim_win_get_width(anchor) or vim.o.columns
+            if #logs >= math.max(1, math.min(log_max, math.floor(width / log_min_width))) then
+              slot = 1
+              for i, x in ipairs(logs) do
+                if x.seq < logs[slot].seq then slot = i end
+              end
+            end
+          end
+          if slot then
+            local old = logs[slot]
+            logs[slot], l.win, old.win = l, old.win, nil
+            if win_valid(l.win) then vim.api.nvim_win_set_buf(l.win, l.buf) end
+            log_drop(old)
           else
-            local anchor = editor_window() or vim.api.nvim_get_current_win()
-            log.win = vim.api.nvim_open_win(log.buf, false, {
-              split = "below",
-              win = anchor,
-              height = math.max(8, math.floor(vim.api.nvim_win_get_height(anchor) * 0.35)),
-            })
-            local wo = vim.wo[log.win]
-            wo.number, wo.relativenumber, wo.cursorline = false, false, false
-            wo.signcolumn, wo.colorcolumn, wo.winfixheight = "no", "", true
+            table.insert(logs, l)
           end
-          log_winbar()
-        end
-
-        local function log_new(title)
-          local old = log.buf
-          if log.job then pcall(vim.fn.jobstop, log.job) end
-          log = { win = log.win, buf = vim.api.nvim_create_buf(false, true), title = title }
-          log_show_win()
-          if old and vim.api.nvim_buf_is_valid(old) then
-            vim.api.nvim_buf_delete(old, { force = true })
-          end
+          for _, x in ipairs(stale) do log_remove(x) end
+          log_layout()
+          return l
         end
 
         local log_ops = {}
 
         function log_ops.show(a)
-          log_new(a.title)
-          log.path = a.path
-          vim.api.nvim_win_call(log.win, function()
-            log.job = vim.fn.jobstart(
+          local l = log_find(a.path)
+          if l then
+            l.title = a.title
+            log_layout()
+            return
+          end
+          l = log_new(a.title, "file")
+          l.path = a.path
+          vim.api.nvim_win_call(l.win, function()
+            l.job = vim.fn.jobstart(
               { "sh", "-c", 'exec tail -n +1 -F "$1" 2>/dev/null', "sh", a.path },
               { term = true })
           end)
           -- An unfocused terminal window does not scroll with its output.
-          local buf = log.buf
-          vim.api.nvim_buf_attach(buf, false, {
+          vim.api.nvim_buf_attach(l.buf, false, {
             on_lines = function()
               vim.schedule(function()
-                if log.buf ~= buf or not log_win_valid()
-                  or vim.api.nvim_get_current_win() == log.win then return end
-                vim.api.nvim_win_set_cursor(log.win, { vim.api.nvim_buf_line_count(buf), 0 })
+                if not win_valid(l.win) or vim.api.nvim_get_current_win() == l.win then return end
+                vim.api.nvim_win_set_cursor(l.win, { vim.api.nvim_buf_line_count(l.buf), 0 })
               end)
             end,
           })
         end
 
-        -- Without a running log, progress messages become the log themselves.
+        -- Progress goes to the log of the command it runs in; without one, the messages
+        -- become a log of their own.
         function log_ops.progress(a)
-          if log.finished or not (log.buf and vim.api.nvim_buf_is_valid(log.buf)) then
-            log_new("Progress")
+          local l = a.path and log_find(a.path)
+          if not l and not a.path then
+            for _, x in ipairs(logs) do
+              if x.kind == "file" and not x.finished and (not l or x.seq > l.seq) then l = x end
+            end
           end
-          log.progress = a
-          if vim.bo[log.buf].buftype ~= "terminal" and a.message ~= "" then
+          if not l then
+            for _, x in ipairs(logs) do
+              if x.kind == "progress" then l = x end
+            end
+          end
+          l = l or log_new("Progress", "progress")
+          l.progress = a
+          if l.kind == "progress" and a.message ~= "" then
             local line = a.total > 0 and string.format("[%g/%g] %s", a.current, a.total, a.message)
               or a.message
-            local n = vim.api.nvim_buf_line_count(log.buf)
-            local empty = n == 1 and vim.api.nvim_buf_get_lines(log.buf, 0, 1, false)[1] == ""
-            vim.api.nvim_buf_set_lines(log.buf, empty and 0 or n, n, false, { line })
+            local n = vim.api.nvim_buf_line_count(l.buf)
+            local empty = n == 1 and vim.api.nvim_buf_get_lines(l.buf, 0, 1, false)[1] == ""
+            vim.api.nvim_buf_set_lines(l.buf, empty and 0 or n, n, false, { line })
           end
-          log_show_win()
-          vim.api.nvim_win_set_cursor(log.win, { vim.api.nvim_buf_line_count(log.buf), 0 })
+          log_layout()
+          if l.kind == "progress" then
+            vim.api.nvim_win_set_cursor(l.win, { vim.api.nvim_buf_line_count(l.buf), 0 })
+          end
         end
 
         function log_ops.finish(a)
-          if a.path and a.path ~= log.path then return end
-          log.finished, log.code, log.failed = true, a.code, a.failed
-          log_winbar()
+          local l = a.path and log_find(a.path)
+          if not l then return end
+          l.finished, l.code, l.failed = true, a.code, a.failed
+          log_winbar(l)
         end
 
         function log_ops.close()
-          if log.job then pcall(vim.fn.jobstop, log.job) end
-          if log_win_valid() then vim.api.nvim_win_close(log.win, true) end
-          if log.buf and vim.api.nvim_buf_is_valid(log.buf) then
-            vim.api.nvim_buf_delete(log.buf, { force = true })
-          end
-          log = {}
+          while #logs > 0 do log_remove(logs[#logs]) end
         end
+
+        local function log_hide()
+          log_hiding = true
+          for _, l in ipairs(logs) do
+            if win_valid(l.win) then pcall(vim.api.nvim_win_close, l.win, false) end
+          end
+          log_hiding = false
+        end
+
+        vim.api.nvim_create_autocmd("WinClosed", {
+          callback = function(ev)
+            if log_hiding then return end
+            local w = tonumber(ev.match)
+            for i, l in ipairs(logs) do
+              if l.win == w then
+                table.remove(logs, i)
+                l.win = nil
+                vim.schedule(function()
+                  log_drop(l)
+                  log_equalize()
+                end)
+                return
+              end
+            end
+          end,
+        })
 
         function _G.ClaudeLog(payload)
           local a = vim.json.decode(vim.base64.decode(payload), { luanil = { object = true } })
@@ -570,15 +753,15 @@ in
         end
 
         map("n", "<leader>al", function()
-          if log_win_valid() then
-            vim.api.nvim_win_close(log.win, false)
-          elseif log.buf and vim.api.nvim_buf_is_valid(log.buf) then
-            log_show_win()
+          if log_visible() then
+            log_hide()
+          elseif #logs > 0 then
+            log_layout()
           else
             vim.notify("No Claude log yet", vim.log.levels.INFO)
           end
-        end, { desc = "Toggle Claude log" })
-        map("n", "<leader>ax", function() log_ops.close() end, { desc = "Close Claude log" })
+        end, { desc = "Toggle Claude logs" })
+        map("n", "<leader>ax", function() log_ops.close() end, { desc = "Close Claude logs" })
       ''
     ];
   };
