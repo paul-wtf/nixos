@@ -55,11 +55,13 @@
       })
 
       -- gopls only writes the package clause on workspace/didCreateFiles, which nvim never sends.
-      vim.api.nvim_create_autocmd("BufNewFile", {
+      -- File explorers create the empty file on disk first, so BufNewFile alone misses them.
+      vim.api.nvim_create_autocmd({ "BufNewFile", "BufReadPost" }, {
         group = go_group,
         pattern = "*.go",
         callback = function(ev)
           local path = vim.fn.fnamemodify(ev.file, ":p")
+          if vim.fn.getfsize(path) > 0 then return end
           local dir = vim.fn.fnamemodify(path, ":h")
           local pkg
           for _, f in ipairs(vim.fn.glob(dir .. "/*.go", false, true)) do
@@ -73,7 +75,9 @@
           end
           pkg = pkg or (vim.fn.fnamemodify(dir, ":t"):gsub("[^%w_]", "_"))
           vim.api.nvim_buf_set_lines(ev.buf, 0, -1, false, { "package " .. pkg, "", "" })
-          vim.api.nvim_win_set_cursor(0, { 3, 0 })
+          if vim.api.nvim_get_current_buf() == ev.buf then
+            vim.api.nvim_win_set_cursor(0, { 3, 0 })
+          end
         end,
       })
 
