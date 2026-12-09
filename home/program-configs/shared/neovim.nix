@@ -415,8 +415,18 @@ in
         -- ── LSP ─────────────────────────────────────────────────
         vim.lsp.enable("nixd")
         vim.diagnostic.config({
-          virtual_text = { current_line = true },
+          virtual_text = false,
+          float = { border = "rounded", source = true },
           severity_sort = true,
+        })
+        -- Virtual text is cut off at the window edge; a float wraps long messages.
+        vim.api.nvim_create_autocmd("CursorHold", {
+          callback = function()
+            for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+              if vim.api.nvim_win_get_config(win).relative ~= "" then return end
+            end
+            vim.diagnostic.open_float({ focus = false })
+          end,
         })
         vim.lsp.inlay_hint.enable(true)
         vim.lsp.codelens.enable(true)
