@@ -76,7 +76,7 @@
         home-manager.darwinModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit catppuccin humanizer; };
+          home-manager.extraSpecialArgs = { inherit catppuccin humanizer nixcord; };
           home-manager.users.paulweber = import ./home/home-darwin.nix;
         }
       ];
