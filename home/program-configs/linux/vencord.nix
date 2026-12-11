@@ -7,6 +7,8 @@
     discord.vencord.enable = true;
     discord.phoenix.enable = true;
     discord.phoenix.sunbird.enable = true;
+    # The Sunbird catalog's other plugins are WASM, which nixcord can't install.
+    discord.phoenix.sunbird.plugins.show-me-your-name = ../shared/sunbird/show-me-your-name.js;
 
     # Screensharing/Go-Live: Discord previously ran under XWayland and thus used
     # X11 screen capture instead of the Wayland PipeWire portal -> xdg-desktop-portal
