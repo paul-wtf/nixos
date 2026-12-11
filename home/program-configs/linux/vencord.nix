@@ -5,6 +5,8 @@
     enable = true;
 
     discord.vencord.enable = true;
+    discord.phoenix.enable = true;
+    discord.phoenix.sunbird.enable = true;
 
     # Screensharing/Go-Live: Discord previously ran under XWayland and thus used
     # X11 screen capture instead of the Wayland PipeWire portal -> xdg-desktop-portal
