@@ -1,4 +1,4 @@
-{ pkgs, lib, tidaluna, gsr-ui-nix, llm-agents, ... }:
+{ pkgs, tidaluna, gsr-ui-nix, llm-agents, ... }:
 let
   gsr = gsr-ui-nix.packages.${pkgs.stdenv.hostPlatform.system};
   # gsr-ui-nix builds upstream HEAD; the video tools added in gsr-ui 2.0 need these, the flake does not list them yet.
@@ -153,10 +153,6 @@ in
     ui.package      = gsr-ui;
     ui.notifPackage = gsr.gpu-screen-recorder-notification;
   };
-  # gsr-ui-nix wraps every binary in a GApps shell script, which the
-  # security-wrapper integrity check rejects; point at the ELF behind it.
-  security.wrappers."gsr-global-hotkeys".source = lib.mkForce
-    "${gsr-ui}/bin/.gsr-global-hotkeys-wrapped";
   programs.git = {
     enable = true;
     lfs.enable = true;
