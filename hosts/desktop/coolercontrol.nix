@@ -1,11 +1,19 @@
-{ config, ... }:
+{ config, lib, ... }:
 {
   # CoolerControl: fan control daemon (coolercontrold) + GUI (coolercontrol).
   programs.coolercontrol.enable = true;
 
   # it87: Super-I/O sensors & fans of the Gigabyte X870E AORUS PRO (ITE chip).
   # Out-of-tree module, because the mainline it87 does not know newer ITE chips.
-  boot.extraModulePackages = [ config.boot.kernelPackages.it87 ];
+  # Backport of nixpkgs c580af99fe (install into updates/, not over the in-tree
+  # it87.ko.xz); drop once nixos-unstable has it.
+  boot.extraModulePackages = [
+    (config.boot.kernelPackages.it87.overrideAttrs (old: {
+      makeFlags = map (f: if lib.hasPrefix "INSTALL_MOD_DIR=" f then "INSTALL_MOD_DIR=updates" else f) (
+        lib.filter (f: !lib.hasPrefix "MODDESTDIR=" f) old.makeFlags
+      );
+    }))
+  ];
   boot.kernelModules = [ "it87" ];
 
   # Gigabyte AM5: ACPI usually claims the Super-I/O I/O region, otherwise it87
