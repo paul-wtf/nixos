@@ -126,6 +126,7 @@ in
     kind
     kubernetes-helm
     lunar-client
+    qbittorrent
   ];
   programs.kdeconnect.enable = true;
 
