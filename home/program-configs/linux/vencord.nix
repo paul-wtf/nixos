@@ -40,10 +40,9 @@
         crashHandler.enable = true;
         dearrow.enable = true;
         experiments.enable = true;
-        expressionCloner.enable = true;
+        expressionManager.enable = true;
         fixCodeblockGap.enable = true;
         fixImagesQuality.enable = true;
-        fixYoutubeEmbeds.enable = true;
         forceOwnerCrown.enable = true;
         loadingQuotes.enable = true;
         memberCount.enable = true;
@@ -52,6 +51,7 @@
         messageLogger.enable = true;
         noMosaic.enable = true;
         onePingPerDm.enable = true;
+        # nixcord warns it was renamed to cursorBuddy, but that rename is Equicord-only.
         oneko.enable = true;
         openInApp.enable = true;
         permissionFreeWill.enable = true;
@@ -77,7 +77,6 @@
         vencordToolbox.enable = true;
         viewIcons.enable = true;
         whoReacted.enable = true;
-        youtubeAdblock.enable = true;
       };
     };
   };
