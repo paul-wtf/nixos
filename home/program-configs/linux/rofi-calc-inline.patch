@@ -1,0 +1,285 @@
+diff --git a/src/calc.c b/src/calc.c
+index a5031e9..8274470 100644
+--- a/src/calc.c
++++ b/src/calc.c
+@@ -34,6 +34,7 @@
+ #include <rofi/helper.h>
+ #include <rofi/mode-private.h>
+ #include <rofi/mode.h>
++#include <rofi/rofi-icon-fetcher.h>
+ #include <rofi/rofi-types.h>
+ 
+ #include <stdint.h>
+@@ -49,6 +50,7 @@ typedef struct {
+     gboolean automatic_save_to_history;
+     gboolean calc_command_uses_history;
+     gboolean reuse_result;
++    gboolean inline_mode;
+ } CALCModeConfig;
+ 
+ // The internal data structure holding the private data of the TEST Mode.
+@@ -61,8 +63,21 @@ typedef struct {
+     char *previous_input;
+     GPtrArray *history;
+     CALCModeConfig config;
++    guint generation;
++    uint32_t icon_uid;
+ } CALCModePrivateData;
+ 
++typedef struct {
++    CALCModePrivateData *pd;
++    guint generation;
++} QalcJob;
++
++typedef struct {
++    char *expression;
++    char *result;
++    gboolean approx;
++} InlineResult;
++
+ // Used in splitting equations into {expression} and {result}.
+ #define PARENS_LEFT '('
+ #define PARENS_RIGHT ')'
+@@ -114,6 +129,12 @@ typedef struct {
+ #define AUTOMATIC_SAVE_TO_HISTORY "automatic-save-to-history"
+ #define HISTORY_LENGTH 100
+ 
++// Show the result as a single list entry instead of in the message bar, so
++// the mode works inside combi (which has no message bar of its own).
++#define INLINE_OPTION "calc-inline"
++#define INLINE_ICON "accessories-calculator"
++#define QALC_APPROX_PREFIX "approx. "
++
+ // Limit `str` to at most `limit` new lines.
+ // Returns a new string of either the limited length or the length length.
+ // However, in both cases, it's a new string.
+@@ -387,6 +408,9 @@ static void set_config(Mode *sw) {
+     if (find_arg("-" REUSE_RESULT_OPTION) > -1)
+         pd->config.reuse_result = TRUE;
+ 
++    if (find_arg("-" INLINE_OPTION) > -1)
++        pd->config.inline_mode = TRUE;
++
+     char *cmd = NULL;
+     if (find_arg_str("-" CALC_COMMAND_OPTION, &cmd)) {
+         pd->cmd = g_strdup(cmd);
+@@ -460,10 +484,21 @@ static int calc_mode_init(Mode *sw) {
+     return TRUE;
+ }
+ 
++static gboolean inline_result(const Mode *sw, InlineResult *out);
++static void inline_result_free(InlineResult *r);
++
+ static unsigned int calc_mode_get_num_entries(const Mode *sw) {
+     const CALCModePrivateData *pd =
+         (const CALCModePrivateData *)mode_get_private_data(sw);
+ 
++    if (pd->config.inline_mode) {
++        InlineResult r;
++        if (!inline_result(sw, &r))
++            return 0;
++        inline_result_free(&r);
++        return 1;
++    }
++
+     // Add +1 because we put a static message into the history array as
+     // well.
+     return pd->history->len + 1;
+@@ -562,6 +597,49 @@ static char **split_equation(Mode *sw, char *string) {
+     return result;
+ }
+ 
++static gboolean has_digit(const char *s) {
++    for (; *s; s++) {
++        if (g_ascii_isdigit(*s))
++            return TRUE;
++    }
++    return FALSE;
++}
++
++static gboolean inline_result(const Mode *sw, InlineResult *out) {
++    CALCModePrivateData *pd = (CALCModePrivateData *)mode_get_private_data(sw);
++    if (!*pd->last_result || is_error_string(pd->last_result) ||
++        strchr(pd->last_result, '\n') != NULL) {
++        return FALSE;
++    }
++
++    char *copy = g_strdup(pd->last_result);
++    char **parts = split_equation((Mode *)sw, copy);
++    gboolean ok = FALSE;
++    if (parts[0] != NULL) {
++        const char *rhs = parts[1];
++        gboolean approx = g_str_has_prefix(rhs, QALC_APPROX_PREFIX);
++        if (approx)
++            rhs += strlen(QALC_APPROX_PREFIX);
++        // "5" evaluates to "5 = 5": nothing was calculated.
++        if (*rhs && strcmp(parts[0], rhs) != 0) {
++            out->expression = g_strdup(parts[0]);
++            out->result = g_strdup(rhs);
++            out->approx = approx;
++            ok = TRUE;
++        }
++    } else {
++        g_free(parts[1]);
++    }
++    g_free(parts);
++    g_free(copy);
++    return ok;
++}
++
++static void inline_result_free(InlineResult *r) {
++    g_free(r->expression);
++    g_free(r->result);
++}
++
+ static void execsh(Mode *sw, char *cmd, char *entry) {
+     // If no command was provided, simply print the entry
+     if (cmd == NULL) {
+@@ -592,6 +670,19 @@ static ModeMode calc_mode_result(Mode *sw, int menu_entry,
+                                  unsigned int selected_line) {
+     ModeMode retv = MODE_EXIT;
+     CALCModePrivateData *pd = (CALCModePrivateData *)mode_get_private_data(sw);
++    if (pd->config.inline_mode) {
++        if (menu_entry & MENU_CUSTOM_COMMAND)
++            return menu_entry & MENU_LOWER_MASK;
++        InlineResult r;
++        if ((menu_entry & (MENU_OK | MENU_CUSTOM_INPUT)) &&
++            inline_result(sw, &r)) {
++            char *equation = g_strdup_printf("%s = %s", r.expression, r.result);
++            execsh(sw, pd->cmd, equation);
++            g_free(equation);
++            inline_result_free(&r);
++        }
++        return MODE_EXIT;
++    }
+     if (menu_entry & MENU_CUSTOM_COMMAND) {
+         retv = (menu_entry & MENU_LOWER_MASK);
+     } else if ((menu_entry & MENU_OK) &&
+@@ -670,7 +761,7 @@ static void calc_mode_destroy(Mode *sw) {
+ }
+ 
+ static char *calc_get_display_value(const Mode *sw, unsigned int selected_line,
+-                                    G_GNUC_UNUSED int *state,
++                                    int *state,
+                                     G_GNUC_UNUSED GList **attr_list,
+                                     int get_entry) {
+     CALCModePrivateData *pd = (CALCModePrivateData *)mode_get_private_data(sw);
+@@ -679,6 +770,21 @@ static char *calc_get_display_value(const Mode *sw, unsigned int selected_line,
+         return NULL;
+     }
+ 
++    if (pd->config.inline_mode) {
++        InlineResult r;
++        if (!inline_result(sw, &r))
++            return g_strdup("");
++        // rofi's MARKUP state flag (textbox.h), not exported to plugins.
++        *state |= 8;
++        char *text = g_markup_printf_escaped(
++            "<span alpha='55%%'>%s %s</span>  <span weight='bold' "
++            "size='large'>%s</span>",
++            r.expression,
++            r.approx ? "≈" : "=", r.result);
++        inline_result_free(&r);
++        return text;
++    }
++
+     if (selected_line == 0) {
+         if (!pd->config.no_history)
+             return g_strdup("Add to history");
+@@ -696,6 +802,17 @@ static int calc_token_match(G_GNUC_UNUSED const Mode *sw,
+     return TRUE;
+ }
+ 
++static cairo_surface_t *calc_get_icon(const Mode *sw,
++                                      G_GNUC_UNUSED unsigned int selected_line,
++                                      unsigned int height) {
++    CALCModePrivateData *pd = (CALCModePrivateData *)mode_get_private_data(sw);
++    if (!pd->config.inline_mode)
++        return NULL;
++    if (pd->icon_uid == 0)
++        pd->icon_uid = rofi_icon_fetcher_query(INLINE_ICON, height);
++    return rofi_icon_fetcher_get(pd->icon_uid);
++}
++
+ // It's a hacky way of making rofi show new window titles.
+ extern void rofi_view_reload(void);
+ 
+@@ -704,7 +821,10 @@ static void process_cb(GObject *source_object, GAsyncResult *res,
+     GError *error = NULL;
+     GSubprocess *process = (GSubprocess *)source_object;
+     GInputStream *stdout_stream = g_subprocess_get_stdout_pipe(process);
+-    char **last_result = (char **)user_data;
++    QalcJob *job = (QalcJob *)user_data;
++    CALCModePrivateData *pd = job->pd;
++    gboolean stale = job->generation != pd->generation;
++    g_free(job);
+ 
+     g_subprocess_wait_check_finish(process, res, &error);
+ 
+@@ -730,7 +850,6 @@ static void process_cb(GObject *source_object, GAsyncResult *res,
+         error = NULL;
+     }
+ 
+-    *last_result = g_strndup(stdout_buf, bytes_read - 1);
+     g_input_stream_close(stdout_stream, NULL, &error);
+ 
+     if (error != NULL) {
+@@ -739,6 +858,13 @@ static void process_cb(GObject *source_object, GAsyncResult *res,
+         error = NULL;
+     }
+ 
++    g_object_unref(process);
++    // A slower qalc run for an older input must not overwrite a newer result.
++    if (stale)
++        return;
++
++    g_free(pd->last_result);
++    pd->last_result = g_strndup(stdout_buf, bytes_read > 0 ? bytes_read - 1 : 0);
+     rofi_view_reload();
+ }
+ 
+@@ -752,6 +878,15 @@ static char *calc_preprocess_input(Mode *sw, const char *input) {
+ 
+     g_free(pd->previous_input);
+     pd->previous_input = g_strdup(input);
++    pd->generation++;
++
++    // Inside combi every app search would otherwise also run qalc, and words
++    // like "g" or "steam" evaluate to units.
++    if (pd->config.inline_mode && !has_digit(input)) {
++        g_free(pd->last_result);
++        pd->last_result = g_strdup("");
++        return g_strdup(input);
++    }
+ 
+     char *qalc_binary = "qalc";
+     if (find_arg(QALC_BINARY_OPTION) >= 0) {
+@@ -784,14 +919,18 @@ static char *calc_preprocess_input(Mode *sw, const char *input) {
+         g_error_free(error);
+     }
+ 
+-    g_subprocess_wait_check_async(process, NULL, process_cb,
+-                                  (gpointer)&pd->last_result);
++    QalcJob *job = g_new(QalcJob, 1);
++    job->pd = pd;
++    job->generation = pd->generation;
++    g_subprocess_wait_check_async(process, NULL, process_cb, job);
+ 
+     return g_strdup(input);
+ }
+ 
+ static char *calc_get_message(const Mode *sw) {
+     CALCModePrivateData *pd = (CALCModePrivateData *)mode_get_private_data(sw);
++    if (pd->config.inline_mode)
++        return NULL;
+     if (is_error_string(pd->last_result)) {
+         return g_markup_printf_escaped("<span foreground='%s'>%s</span>",
+                                        pd->calc_error_color, pd->last_result);
+@@ -820,6 +959,7 @@ Mode mode = {
+     ._destroy = calc_mode_destroy,
+     ._token_match = calc_token_match,
+     ._get_display_value = calc_get_display_value,
++    ._get_icon = calc_get_icon,
+     ._get_message = calc_get_message,
+     ._preprocess_input = calc_preprocess_input,
+     .private_data = NULL,
