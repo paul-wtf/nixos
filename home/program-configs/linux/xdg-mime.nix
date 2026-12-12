@@ -20,6 +20,8 @@ in
       "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
       "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
       "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
+      "x-scheme-handler/magnet" = "org.qbittorrent.qBittorrent.desktop";
+      "application/x-bittorrent" = "org.qbittorrent.qBittorrent.desktop";
     } // lib.genAttrs (map (t: "image/${t}") imageTypes) (_: "feh.desktop");
     associations.added = {
       "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
