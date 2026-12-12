@@ -157,6 +157,7 @@ in
   # ── Tools ──
   environment.systemPackages = with pkgs; [
     mangohud
+    umu-launcher
     x3d-mode
     vulkan-tools
     wineWow64Packages.stable
