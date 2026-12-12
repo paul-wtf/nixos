@@ -127,6 +127,7 @@ in
     kubernetes-helm
     lunar-client
     qbittorrent
+    goland
   ];
   programs.kdeconnect.enable = true;
 
