@@ -5,7 +5,7 @@
 local mainMod     = "SUPER"
 local terminal    = "kitty"
 local fileManager = "thunar"
-local menu        = "rofi -show drun"
+local menu        = "launcher"
 local screenshot  = "screenshot save"
 local colorPicker = "hyprpicker -a"
 
@@ -19,8 +19,7 @@ hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P",              hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J",              hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + Y",              hl.dsp.exec_cmd(colorPicker))
-hl.bind(mainMod .. " + SHIFT + C",      hl.dsp.exec_cmd("rofi -show calc -modi calc -no-show-match -no-sort"))
-hl.bind(mainMod .. " + SHIFT + M",      hl.dsp.exec_cmd("rofi -show emoji -modi emoji"))
+hl.bind(mainMod .. " + SHIFT + M",      hl.dsp.exec_cmd("launcher emoji"))
 hl.bind(mainMod .. " + W",              hl.dsp.exec_cmd("qs ipc call overview toggle"))
 
 local function setZoom(factor)

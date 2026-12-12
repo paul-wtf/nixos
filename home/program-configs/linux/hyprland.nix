@@ -59,7 +59,24 @@ let
     '';
   };
 
-  rofi = pkgs.rofi.override { plugins = [ pkgs.rofi-calc pkgs.rofi-emoji ]; };
+  rofi = pkgs.rofi.override {
+    plugins = [
+      (pkgs.rofi-calc.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./rofi-calc-inline.patch ];
+      }))
+      pkgs.rofi-emoji
+    ];
+  };
+
+  launcher = pkgs.writeShellApplication {
+    name = "launcher";
+    runtimeInputs = [ rofi pkgs.libqalculate pkgs.wl-clipboard ];
+    text = ''
+      exec rofi -show "''${1:-combi}" -modi combi,window,emoji -combi-modi drun,calc \
+        -calc-inline -no-persist-history -calc-command "printf %s '{result}' | wl-copy" \
+        -theme "$HOME/.config/rofi/launcher.rasi"
+    '';
+  };
 
   clip-pick = pkgs.writeShellApplication {
     name = "clip-pick";
@@ -262,6 +279,7 @@ in
 
       layer_rule = [
         { name = "quickshell-blur"; match = { namespace = "quickshell"; }; blur = true; ignore_alpha = 0.05; }
+        { name = "rofi-blur"; match = { namespace = "rofi"; }; blur = true; ignore_alpha = 0.05; }
       ];
 
       window_rule = [
@@ -312,5 +330,5 @@ in
   services.cliphist.enable = true;
   services.wl-clip-persist.enable = true;
 
-  home.packages = with pkgs; [ rofi quickshell jq cava awww playerctl screenshot clip-pick ];
+  home.packages = with pkgs; [ rofi launcher quickshell jq cava awww playerctl screenshot clip-pick ];
 }
