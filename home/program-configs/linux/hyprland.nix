@@ -129,7 +129,7 @@ in
             -- stopping at session end, own cgroup/OOM limits, correct placement
             -- in the session tree.
             hl.exec_cmd("uwsm app -- quickshell")
-            hl.exec_cmd("uwsm app -- discord")
+            hl.exec_cmd("uwsm app -- discord-phoenix")
 
             -- Tidal (Electron/Chromium) prefers PulseAudio but falls back to ALSA
             -- if it gets no connection to pipewire-pulse at startup.
