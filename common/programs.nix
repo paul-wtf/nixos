@@ -105,7 +105,6 @@ in
     fping
     gh
     ffmpeg
-    teamspeak6-client
     nodejs
     pnpm
     s-tui
