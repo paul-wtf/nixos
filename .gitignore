@@ -8,3 +8,5 @@
 .env.*.local
 
 result
+
+__pycache__/

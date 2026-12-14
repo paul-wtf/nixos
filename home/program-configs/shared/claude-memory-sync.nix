@@ -11,14 +11,99 @@ let
   # it, nested repos (~/git/cyperia/core -> cyperia-core) included, so there
   # is no project list here.
 
+  jq = lib.getExe pkgs.jq;
+
   # git-sync.sh in the store does the git side and never leaves a rebase
   # behind; it signs, so it needs the same gpg as the agent.
   path = lib.makeBinPath (with pkgs; [ bash coreutils diffutils gnugrep gnused git openssh config.programs.gpg.package ]);
+
+  # Antigravity truncates single rule files at 24,000 bytes, so split CLAUDE.md
+  # on `## ` headings into <=20 KB always_on rules under ~/.gemini/config/rules/.
+  agyRulesDir = "${config.home.homeDirectory}/.gemini/config/rules";
+  agyMemoryKeyFile = "${config.home.homeDirectory}/.config/claude-memory/mcp-api-key";
+  agyMcpConfig = "${config.home.homeDirectory}/.gemini/config/mcp_config.json";
+  agyRulesScript = pkgs.writeShellScript "agy-claude-md-rules" ''
+    ${pkgs.python3}/bin/python3 - "${claudeMd}" "${agyRulesDir}" <<'PY'
+    import glob, os, sys
+
+    src, dst_dir = sys.argv[1], sys.argv[2]
+    limit = 20000
+    os.makedirs(dst_dir, exist_ok=True)
+
+    try:
+        with open(src, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        text = ""
+
+    sections = []
+    buf = []
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## ") and buf:
+            sections.append("".join(buf))
+            buf = [line]
+        else:
+            buf.append(line)
+    if buf:
+        sections.append("".join(buf))
+
+    parts = []
+    for sec in sections:
+        if len(sec.encode("utf-8")) > limit:
+            cur = []
+            cur_b = 0
+            for line in sec.splitlines(keepends=True):
+                lb = len(line.encode("utf-8"))
+                if cur and cur_b + lb > limit:
+                    parts.append("".join(cur))
+                    cur, cur_b = [line], lb
+                else:
+                    cur.append(line)
+                    cur_b += lb
+            if cur:
+                parts.append("".join(cur))
+        elif parts and len((parts[-1] + sec).encode("utf-8")) <= limit:
+            parts[-1] += sec
+        else:
+            parts.append(sec)
+
+    expected = set()
+    total = len(parts)
+    for idx, body in enumerate(parts, 1):
+        name = f"claude-md-{idx:02d}.md"
+        path = os.path.join(dst_dir, name)
+        expected.add(path)
+        content = (
+            "---\n"
+            "trigger: always_on\n"
+            f'description: "Global instructions from ~/claude-memory/CLAUDE.md (part {idx}/{total})"\n'
+            "---\n\n"
+            + body.lstrip("\n")
+        )
+        try:
+            with open(path, encoding="utf-8") as f:
+                if f.read() == content:
+                    continue
+        except OSError:
+            pass
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+
+    for old in glob.glob(os.path.join(dst_dir, "claude-md-*.md")):
+        if old not in expected:
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    PY
+  '';
+
   syncScript = pkgs.writeShellScript "claude-memory-sync" ''
     export PATH=${path}:$PATH
     if [ -f ${store}/git-sync.sh ]; then bash ${store}/git-sync.sh
     else git -C ${store} pull --rebase --autostash --quiet || git -C ${store} rebase --abort; fi
     [ -f ${store}/sync.sh ] && bash ${store}/sync.sh || true
+    ${agyRulesScript} || true
   '';
   # Index of the project's memories from the memory server. Reads its API key
   # from ~/.config/claude-memory/mcp-api-key, which is placed by hand.
@@ -31,6 +116,33 @@ let
     [ -f ${store}/git-sync.sh ] && bash ${store}/git-sync.sh --push > /dev/null 2>&1
     true
   '';
+
+  agySyncScript = pkgs.writeShellScript "agy-claude-memory-sync" ''
+    cat > /dev/null
+    ${syncScript} > /dev/null 2>&1 || true
+    echo '{}'
+  '';
+  agyContextScript = pkgs.writeShellScript "agy-claude-memory-context" ''
+    out=$(${contextScript} 2>/dev/null) || out=""
+    if [ -z "$out" ]; then echo '{}'; exit 0; fi
+    ${jq} -n --arg msg "$out" '{ injectSteps: [{ systemMessage: { systemMessage: $msg } }] }'
+  '';
+  agyPushScript = pkgs.writeShellScript "agy-claude-memory-push" ''
+    cat > /dev/null
+    ${pushScript} > /dev/null 2>&1 || true
+    echo '{}'
+  '';
+  agyHooks = (pkgs.formats.json { }).generate "agy-claude-memory-hooks.json" {
+    claude-memory = {
+      SessionStart = [
+        { type = "command"; command = "${agySyncScript}"; }
+        { type = "command"; command = "${agyContextScript}"; }
+      ];
+      Stop = [
+        { type = "command"; command = "${agyPushScript}"; }
+      ];
+    };
+  };
 
   # ── Global CLAUDE.md ─────────────────────────────────────────────────────
   # The instructions read in every session on every device, so they belong in
@@ -71,7 +183,37 @@ in
       fi
       run ${syncScript}
       ${claudeMdLines}
+      run ${agyRulesScript}
     '';
+
+  home.activation.antigravityMemoryHooks = lib.hm.dag.entryAfter [ "antigravityHooks" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      jqOperation = "$dynamic * $static";
+      path = "${config.home.homeDirectory}/.gemini/config/hooks.json";
+      staticSettings = agyHooks;
+      mode = "600";
+    }
+  );
+
+  # memory.paul.wtf advertises OAuth resource "https://memory.paul.wtf" without
+  # "/mcp", which Antigravity's RFC 9728 check rejects. Reuse the X-API-Key file
+  # that memory-context.py already reads instead.
+  home.activation.antigravityMemoryAuth = lib.hm.dag.entryAfter [ "antigravitySettings" ] ''
+    if [ -z "''${DRY_RUN:-}" ] && [ -s "${agyMemoryKeyFile}" ] && [ -f "${agyMcpConfig}" ]; then
+      key=$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${agyMemoryKeyFile}")
+      if [ -n "$key" ]; then
+        tmp=$(${pkgs.coreutils}/bin/mktemp "${agyMcpConfig}.XXXXXX")
+        ${pkgs.coreutils}/bin/chmod 600 "$tmp"
+        ${jq} --arg key "$key" \
+          '.mcpServers["paul-wtf-memory"].headers["X-API-Key"] = $key' \
+          "${agyMcpConfig}" > "$tmp"
+        ${pkgs.coreutils}/bin/mv "$tmp" "${agyMcpConfig}"
+      fi
+    fi
+  '';
 
   # ── Sync hooks ───────────────────────────────────────────────────────────
   # Merged into ~/.claude/settings.json (home-manager combines
