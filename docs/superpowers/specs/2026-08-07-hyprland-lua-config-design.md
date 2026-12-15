@@ -1,6 +1,7 @@
 # Hyprland config migrates from hyprlang to Lua
 
 Date: 2026-08-07
+Status: Implemented
 
 ## Goal
 

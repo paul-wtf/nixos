@@ -7,6 +7,7 @@ nix --extra-experimental-features 'nix-command flakes' flake update
 shopt -s nullglob
 failed=()
 for script in hosts/*/*-update.sh; do
+  [[ -x $script ]] || continue
   if ! "$script"; then
     echo "update.sh: $script failed" >&2
     failed+=("$script")

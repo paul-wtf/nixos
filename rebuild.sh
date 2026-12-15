@@ -10,7 +10,6 @@ case "$(uname -s)-$host" in
   Darwin-paul-macbook) cmd=(darwin switch "$flake" -H macbook) ;;
   Linux-paul-desktop)  cmd=(os switch "$flake" -H desktop) ;;
   Linux-paul-laptop)   cmd=(os switch "$flake" -H laptop) ;;
-  Linux-nixos)         cmd=(os switch "$flake" -H vm) ;;
   Linux-devpod)        cmd=(home switch "$flake" -c "paul@devpod") ;;
   *)
     echo "rebuild.sh: no configuration known for host '$host' ($(uname -s))" >&2
@@ -19,4 +18,7 @@ case "$(uname -s)-$host" in
 esac
 
 echo "rebuild.sh: $host -> nh ${cmd[*]} $*"
+if command -v nh >/dev/null 2>&1; then
+  exec nh "${cmd[@]}" "$@"
+fi
 exec nix --extra-experimental-features 'nix-command flakes' run "$flake#nh" -- "${cmd[@]}" "$@"

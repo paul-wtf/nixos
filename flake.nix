@@ -1,12 +1,15 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    gsr-ui-nix = {
-      url = "github:rPlakama/gsr-ui-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     tidaluna.url = "github:Inrixia/TidaLuna";
-    nixcord.url = "github:FlameFlag/nixcord";
+    nixcord = {
+      url = "github:FlameFlag/nixcord";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-packages.follows = "nixpkgs";
+      inputs.nixpkgs-ci.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+      inputs.nix-darwin.follows = "nix-darwin";
+    };
     catppuccin = {
       url = "github:catppuccin/nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -44,21 +47,18 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
-  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, tidaluna, nixcord, catppuccin, gsr-ui-nix, humanizer, llm-agents, ... }:
+  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, tidaluna, nixcord, catppuccin, humanizer, llm-agents, ... }:
   let
-    # Shared home-manager base settings for mkHost and mkDarwin.
     hmDefaults = {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
-      # When home-manager takes over existing (imperatively created) files,
-      # back them up as *.hm-bak instead of failing activation with
-      # "would be clobbered".
+      # Back up imperatively created files as *.hm-bak instead of failing activation.
       home-manager.backupFileExtension = "hm-bak";
     };
     mkHost = host: nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      specialArgs = { inherit tidaluna catppuccin streamcontroller-tidal gsr-ui-nix llm-agents; };
+      specialArgs = { inherit nixpkgs tidaluna catppuccin streamcontroller-tidal llm-agents; };
       modules = [
+        { nixpkgs.hostPlatform = "x86_64-linux"; }
         ./hosts/${host}
         disko.nixosModules.disko
         home-manager.nixosModules.home-manager
@@ -70,7 +70,7 @@
       ];
     };
     mkDarwin = host: nix-darwin.lib.darwinSystem {
-      specialArgs = { inherit catppuccin tidaluna; };
+      specialArgs = { inherit tidaluna; };
       modules = [
         ./hosts/${host}
         home-manager.darwinModules.home-manager
@@ -83,7 +83,6 @@
     };
   in {
     nixosConfigurations = {
-      vm      = mkHost "vm";
       desktop = mkHost "desktop";
       laptop  = mkHost "laptop";
     };
@@ -94,9 +93,21 @@
 
     homeConfigurations."paul@devpod" = home-manager.lib.homeManagerConfiguration {
       pkgs = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };
-      extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer llm-agents; };
+      extraSpecialArgs = { inherit catppuccin humanizer llm-agents; };
       modules = [ ./home/home-devpod.nix ];
     };
+
+    # Evaluate every Linux host without building unfree/multi-GB packages.
+    checks.x86_64-linux.eval-hosts =
+      let
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        drvs = [
+          self.nixosConfigurations.desktop.config.system.build.toplevel.drvPath
+          self.nixosConfigurations.laptop.config.system.build.toplevel.drvPath
+          self.homeConfigurations."paul@devpod".activationPackage.drvPath
+        ];
+      in
+      pkgs.writeText "eval-hosts" (builtins.concatStringsSep "\n" (map builtins.unsafeDiscardStringContext drvs));
 
     packages.x86_64-linux.home-manager = home-manager.packages.x86_64-linux.home-manager;
     packages.x86_64-linux.nh = nixpkgs.legacyPackages.x86_64-linux.nh;
