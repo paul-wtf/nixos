@@ -4,7 +4,7 @@
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  boot.kernelPackages = pkgs.linuxPackages_zen;
+  boot.kernelPackages = pkgs.linuxPackages;
 
   # Load amdgpu already in the initrd (early KMS): LUKS prompt in native
   # resolution instead of simpledrm/efifb.

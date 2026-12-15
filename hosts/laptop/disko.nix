@@ -27,7 +27,10 @@
               type = "luks";
               name = "cryptroot";
               passwordFile = "/tmp/luks-password";
-              settings.allowDiscards = true;   # pass TRIM through to the NVMe
+              settings = {
+                allowDiscards = true;
+                bypassWorkqueues = true;
+              };
               content = {
                 type = "lvm_pv";
                 vg = "vg0";
@@ -50,8 +53,8 @@
             type = "btrfs";
             extraArgs = [ "-f" ];
             subvolumes = {
-              "/root" = { mountpoint = "/";     mountOptions = [ "compress=zstd" ]; };
-              "/home" = { mountpoint = "/home"; mountOptions = [ "compress=zstd" ]; };
+              "/root" = { mountpoint = "/";     mountOptions = [ "compress=zstd" "noatime" ]; };
+              "/home" = { mountpoint = "/home"; mountOptions = [ "compress=zstd" "noatime" ]; };
               "/nix"  = { mountpoint = "/nix";  mountOptions = [ "compress=zstd" "noatime" ]; };
             };
           };
