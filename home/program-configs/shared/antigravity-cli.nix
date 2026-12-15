@@ -108,16 +108,18 @@ in
 
   # Union into permissions.allow instead of programs.antigravity-cli.permissions:
   # the HM module replaces the whole array, which would wipe interactive grants.
-  home.activation.antigravitySandboxAllow = lib.hm.dag.entryAfter [ "antigravitySettings" ] (
-    lib.hm.generators.mkImpureConfigMerger {
-      inherit pkgs;
-      format = "json";
-      empty = "{}";
-      jqOperation = "$dynamic | .permissions.allow = (((.permissions.allow // []) + $static) | unique)";
-      path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
-      staticSettings = sandboxAllow;
-      mode = "600";
-    }
+  home.activation.antigravitySandboxAllow = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (
+    lib.hm.dag.entryAfter [ "antigravitySettings" ] (
+      lib.hm.generators.mkImpureConfigMerger {
+        inherit pkgs;
+        format = "json";
+        empty = "{}";
+        jqOperation = "$dynamic | .permissions.allow = (((.permissions.allow // []) + $static) | unique)";
+        path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
+        staticSettings = sandboxAllow;
+        mode = "600";
+      }
+    )
   );
 
   programs.claude-code.skills.gemini-review = ./gemini-review-skill.md;
@@ -162,6 +164,7 @@ in
     local function agy_type(text)
       local term, fresh = agy_open()
       local function send()
+        if not agy_running() then return end
         vim.api.nvim_chan_send(vim.bo[term.buf].channel, text)
         term:focus()
         vim.cmd.startinsert()

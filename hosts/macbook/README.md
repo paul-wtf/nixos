@@ -13,7 +13,7 @@ The WM is **yabai** (real binary space partitioning, equivalent to Hyprland's dw
    - Run there: `csrutil enable --without fs --without debug --without nvram`
      (yabai's recommended partial disable; NOT a full `csrutil disable`).
    - Reboot.
-2. `sudo darwin-rebuild switch --flake .#macbook` (or, the very first time,
+2. `./rebuild.sh` (or, the very first time,
    `sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake .#macbook`).
 3. Grant the **Accessibility permission** for **yabai** AND **skhd**
    (System Settings → Privacy & Security → Accessibility). The entries are
@@ -57,10 +57,12 @@ Rarely, a bigger update also reverts the partial SIP disable → repeat step 1.
   Not declarable (Raycast config is GUI/cloud). Sol/Ueli were considered:
   Ueli is deprecated (Gatekeeper), Sol would be the alternative — staying with Raycast for now.
 
-## Keybinds (modifier = Alt ⌥)
-- `alt-return` kitty · `alt+shift-q` close · `alt-f` fullscreen · `alt-v` float
-- `alt-j` toggle split direction (dwindle) · `alt-e` Finder · `alt+shift-return` Raycast
-- `alt-←/→/↑/↓` focus · `alt-1..0` space 1..10 · `alt+shift-1..0` window → space
+## Keybinds (modifier = left Option `lalt`; right Option stays free for German layout)
+- `lalt-return` kitty · `lalt+shift-q` close · `lalt-f` fullscreen · `lalt-v` float
+- `lalt-j` toggle split direction (dwindle) · `lalt-e` Finder · `lalt+shift-return` Raycast
+- `lalt-←/→/↑/↓` focus · `lalt+shift-←/→/↑/↓` warp · `lalt+ctrl-←/→/↑/↓` resize
+- `lalt+cmd-←/→` move window to prev/next display
+- `lalt-1..0` space 1..10 · `lalt+shift-1..0` window → space
 - Mouse: `alt`+left-drag = move, `alt`+right-drag = resize
 
 ## Troubleshooting
@@ -79,5 +81,11 @@ Remove the Homebrew leftover: `brew uninstall borders` and
 `launchctl kickstart -k gui/$(id -u)/org.nixos.jankyborders`.
 As a general rule: the WM stack (yabai/skhd/borders) goes through nix ONLY, never additionally via Homebrew.
 
-## Still open
-Cross-check the full NixOS build on a Linux machine/CI (on the Mac, catppuccin's IFD blocks it).
+## Determinate Nix binary cache
+
+Because `nix.enable = false`, `common/nix.nix` does not manage `/etc/nix/nix.custom.conf` on macOS. Add the numtide substituter there once so `llm-agents` packages download prebuilt binaries:
+
+```
+extra-substituters = https://cache.numtide.com
+extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+```

@@ -35,6 +35,6 @@ Never pass Gemini's output on to Paul as your own review, and never let Gemini c
 
 ## When it fails
 
-- `agy` says it is not signed in: ask Paul to open it once in nvim (`<leader>G`) and sign in with
+- `agy` says it is not signed in: ask Paul to open it once in nvim (`<leader>GG`) and sign in with
   Google. Do not try to log in yourself.
 - A quota or rate-limit error: tell Paul and carry on without the Gemini review.

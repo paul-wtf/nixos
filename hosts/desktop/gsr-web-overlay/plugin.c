@@ -30,6 +30,7 @@
     X(DeleteProgram) X(DeleteShader) X(DeleteTextures) X(DeleteVertexArrays) \
     X(Disable) X(DrawArrays) X(Enable) X(EnableVertexAttribArray) \
     X(GenBuffers) X(GenTextures) X(GenVertexArrays) X(GetIntegerv) \
+    X(GetProgramInfoLog) X(GetProgramiv) X(GetShaderInfoLog) X(GetShaderiv) \
     X(GetUniformLocation) X(IsEnabled) X(LinkProgram) X(PixelStorei) \
     X(ShaderSource) X(TexImage2D) X(TexParameteri) X(TexSubImage2D) \
     X(Uniform1f) X(Uniform1i) X(UseProgram) X(VertexAttribPointer)
@@ -107,12 +108,16 @@ static bool load_gl(gl_funcs *gl, gsr_plugin_graphics_api api) {
     void *lib;
     if(api == GSR_PLUGIN_GRAPHICS_API_EGL_ES) {
         lib = dlopen("libEGL.so.1", RTLD_LAZY | RTLD_NOLOAD);
-        if(lib)
+        if(lib) {
             get_proc = (void *(*)(const char *))dlsym(lib, "eglGetProcAddress");
+            dlclose(lib);
+        }
     } else {
         lib = dlopen("libGL.so.1", RTLD_LAZY | RTLD_NOLOAD);
-        if(lib)
+        if(lib) {
             get_proc = (void *(*)(const char *))dlsym(lib, "glXGetProcAddressARB");
+            dlclose(lib);
+        }
     }
     if(!get_proc) {
         fprintf(stderr, "gsr-web-overlay: no GL loader in process\n");
@@ -130,6 +135,15 @@ static GLuint compile(gl_funcs *gl, GLenum type, const char *src) {
     GLuint shader = gl->CreateShader(type);
     gl->ShaderSource(shader, 1, &src, NULL);
     gl->CompileShader(shader);
+    GLint ok = 0;
+    gl->GetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+    if(!ok) {
+        char log[512];
+        gl->GetShaderInfoLog(shader, sizeof(log), NULL, log);
+        fprintf(stderr, "gsr-web-overlay: shader compile failed: %s\n", log);
+        gl->DeleteShader(shader);
+        return 0;
+    }
     return shader;
 }
 
@@ -200,6 +214,12 @@ static void draw(const gsr_plugin_draw_params *params, void *userdata) {
     if(!o->shm)
         return;
 
+    const bool new_frame = fetch_frame(o);
+    const bool need_upload = new_frame && o->frame_w && o->frame_h;
+    const bool need_draw = need_upload || (o->frame_w && o->frame_h && o->tex_w);
+    if(!need_upload && !need_draw)
+        return;
+
     GLint prev_program, prev_vao, prev_buffer, prev_active, prev_texture, prev_align, prev_row_length;
     GLint prev_src_rgb, prev_dst_rgb, prev_src_a, prev_dst_a;
     gl->GetIntegerv(GL_CURRENT_PROGRAM, &prev_program);
@@ -216,7 +236,7 @@ static void draw(const gsr_plugin_draw_params *params, void *userdata) {
     gl->GetIntegerv(GL_BLEND_DST_ALPHA, &prev_dst_a);
     const GLboolean prev_blend = gl->IsEnabled(GL_BLEND);
 
-    if(fetch_frame(o) && o->frame_w && o->frame_h)
+    if(need_upload)
         upload(o);
 
     if(o->frame_w && o->frame_h && o->tex_w) {
@@ -264,6 +284,8 @@ static void draw(const gsr_plugin_draw_params *params, void *userdata) {
 static bool is_damaged(void *userdata) {
     overlay *o = userdata;
     if(!o->shm)
+        try_open_shm(o);
+    if(!o->shm)
         return false;
     const uint32_t seq = header_word(o, 1);
     return !(seq & 1) && seq != o->drawn_seq;
@@ -300,12 +322,30 @@ bool gsr_plugin_init(const gsr_plugin_init_params *params, gsr_plugin_init_retur
 
     const GLuint vs = compile(gl, GL_VERTEX_SHADER, vertex_src);
     const GLuint fs = compile(gl, GL_FRAGMENT_SHADER, fragment_src);
+    if(!vs || !fs) {
+        if(vs) gl->DeleteShader(vs);
+        if(fs) gl->DeleteShader(fs);
+        free(o->pixels);
+        free(o);
+        return false;
+    }
     o->program = gl->CreateProgram();
     gl->AttachShader(o->program, vs);
     gl->AttachShader(o->program, fs);
     gl->LinkProgram(o->program);
     gl->DeleteShader(vs);
     gl->DeleteShader(fs);
+    GLint linked = 0;
+    gl->GetProgramiv(o->program, GL_LINK_STATUS, &linked);
+    if(!linked) {
+        char log[512];
+        gl->GetProgramInfoLog(o->program, sizeof(log), NULL, log);
+        fprintf(stderr, "gsr-web-overlay: program link failed: %s\n", log);
+        gl->DeleteProgram(o->program);
+        free(o->pixels);
+        free(o);
+        return false;
+    }
 
     GLint prev_program, prev_vao, prev_buffer, prev_texture;
     gl->GetIntegerv(GL_CURRENT_PROGRAM, &prev_program);

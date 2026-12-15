@@ -72,13 +72,6 @@ p_type = "Default"
 function = "0"
 
 [[profiles]]
-uid = "0840dd7f-04cb-4c72-9303-4d78f0e92a55"
-name = "My Profile"
-p_type = "Default"
-speed_profile = []
-function_uid = "02ba5ea0-89cc-4085-808f-c3b1cc97963b"
-
-[[profiles]]
 uid = "5660e558-db93-42bd-a09b-6809fd03c370"
 name = "GPU"
 p_type = "Graph"
@@ -151,7 +144,7 @@ apply_on_boot = true
 # Whether to enable the integration with liquidctl.
 # Disabling this will prevent any communication with liquidctl,
 # and all HWMon supported devices will be shown.
-liquidctl_integration = true
+liquidctl_integration = false
 
 # There are some devices that are supported both by liquidctl and hwmon drivers. Normally the
 # preference is to use liquidctl as it supports more features such as RGB control. There are

@@ -61,6 +61,30 @@ let
         --replace-fail "proton-cachyos-${finalAttrs.version}-x86_64" "proton-cachyos"
     '';
   });
+
+  # buildFHSEnv does not forward /etc/egl into the sandbox. Without it NVIDIA's
+  # EGL finds no Wayland platform and glvnd falls back to Mesa's llvmpipe,
+  # which is what Minecraft 26.3+ gets now that it opens its window via SDL/EGL.
+  labymod-launcher = pkgs.labymod-launcher.overrideAttrs (old: {
+    extraBwrapArgs = (old.extraBwrapArgs or [ ]) ++ [ "--symlink /.host-etc/egl /etc/egl" ];
+  });
+
+  lunar-client = pkgs.lunar-client.overrideAttrs (old: {
+    extraBwrapArgs = (old.extraBwrapArgs or [ ]) ++ [ "--symlink /.host-etc/egl /etc/egl" ];
+  });
+
+  # NVIDIA's EGL attaches explicit sync to the GTK window's wl_surface, then
+  # GTK commits an SHM buffer there without an acquire timeline and the
+  # compositor kills the client (Error 71). WEBKIT_DISABLE_DMABUF_RENDERER
+  # avoids that only by dropping to CPU rendering, which breaks 3D transforms.
+  noriskclient-launcher = pkgs.symlinkJoin {
+    name = "noriskclient-launcher-no-explicit-sync";
+    paths = [ pkgs.noriskclient-launcher ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/noriskclient-launcher-v3 --set __NV_DISABLE_EXPLICIT_SYNC 1
+    '';
+  };
 in
 {
   # ── Steam + Proton env (from Arch steam-env.conf — Steam only, not global) ──
@@ -111,6 +135,7 @@ in
   # ── gamemode + X3D CCD switch ──
   programs.gamemode = {
     enable = true;
+    enableRenice = false;
     settings = {
       general = {
         renice = 0;
@@ -157,11 +182,25 @@ in
   # ── Tools ──
   environment.systemPackages = with pkgs; [
     mangohud
+    goverlay
+    furmark
     umu-launcher
     x3d-mode
     vulkan-tools
     wineWow64Packages.stable
     winetricks
     zenity
+    (prismlauncher.override {
+      jdks = [
+        # gtkSupport pulls in gtk2, which nixpkgs marks broken; Minecraft never uses AWT's GTK look and feel
+        (zulu8.override { gtkSupport = false; })
+        zulu17
+        zulu21
+        zulu25
+      ];
+    })
+    labymod-launcher
+    noriskclient-launcher
+    lunar-client
   ];
 }

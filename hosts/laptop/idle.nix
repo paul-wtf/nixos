@@ -5,43 +5,53 @@ let
   # so a resume could just as well switch the panel off. wlopm drives the
   # wlr-output-power protocol and takes an absolute state.
   wlopm = "${pkgs.wlopm}/bin/wlopm";
+  brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl";
+
+  # Save current brightness first, then only dim when above 10% so idling never
+  # brightens a manually dimmed screen.
+  dimScreen = pkgs.writeShellScript "laptop-dim-screen" ''
+    ${brightnessctl} -s >/dev/null 2>&1 || exit 0
+    cur=$(${brightnessctl} -m | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
+    if [ "''${cur:-0}" -gt 10 ]; then
+      ${brightnessctl} set 10% >/dev/null 2>&1 || true
+    fi
+  '';
 in
 {
-  # Idle management for the laptop (home-manager user service, only imported
-  # here). Also covers closing the lid: the lid triggers suspend via the logind
-  # default, and before_sleep_cmd locks BEFORE the suspend -> after opening
-  # the lid the screen is locked and asks for the password.
   services.hypridle = {
     enable = true;
     settings = {
       general = {
-        lock_cmd       = "pidof hyprlock || hyprlock";  # no duplicate instances
-        before_sleep_cmd = "loginctl lock-session";      # lock before suspend/lid close
-        after_sleep_cmd  = "${wlopm} --on '*'";    # display back on after resume
+        lock_cmd = "pidof hyprlock || hyprlock";
+        before_sleep_cmd = "loginctl lock-session";
+        after_sleep_cmd = "${wlopm} --on '*'";
+        # Wait until hyprlock is drawn before letting systemd suspend.
+        inhibit_sleep = 3;
       };
 
       listener = [
-        # 5 min: dim the screen (remember the brightness first)
         {
-          timeout   = 300;
-          on-timeout = "brightnessctl -s set 10%";
-          on-resume  = "brightnessctl -r";
+          timeout = 180;
+          on-timeout = "${brightnessctl} -sd '*::kbd_backlight' set 0 2>/dev/null || true";
+          on-resume = "${brightnessctl} -rd '*::kbd_backlight' 2>/dev/null || true";
         }
-        # 10 min: lock
         {
-          timeout   = 600;
+          timeout = 300;
+          on-timeout = "${dimScreen}";
+          on-resume = "${brightnessctl} -r 2>/dev/null || true";
+        }
+        {
+          timeout = 600;
           on-timeout = "loginctl lock-session";
         }
-        # ~10.5 min: display off
         {
-          timeout   = 630;
+          timeout = 630;
           on-timeout = "${wlopm} --off '*'";
-          on-resume  = "${wlopm} --on '*'";
+          on-resume = "${wlopm} --on '*'";
         }
-        # 30 min: suspend (before_sleep_cmd already locks beforehand)
         {
-          timeout   = 1800;
-          on-timeout = "systemctl suspend";
+          timeout = 1800;
+          on-timeout = "systemctl suspend-then-hibernate";
         }
       ];
     };

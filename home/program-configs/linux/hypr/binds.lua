@@ -11,7 +11,7 @@ local colorPicker = "hyprpicker -a"
 
 hl.bind(mainMod .. " + RETURN",         hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + SHIFT + Q",      hl.dsp.window.close())
-hl.bind(mainMod .. " + SHIFT + E",      hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainMod .. " + SHIFT + E",      hl.dsp.exec_cmd("uwsm stop"))
 hl.bind(mainMod .. " + E",              hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V",              hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + F",              hl.dsp.window.fullscreen())
@@ -69,7 +69,7 @@ end)
 
 hl.bind(mainMod .. " + L",        hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("~/.config/quickshell/scripts/theme-switch.sh menu"))
-hl.bind(mainMod .. " + ALT + R",   hl.dsp.exec_cmd("killall -SIGUSR1 gpu-screen-recorder"))
+hl.bind(mainMod .. " + ALT + R",   hl.dsp.exec_cmd("pkill -SIGUSR1 -x gpu-screen-recorder"))
 
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))

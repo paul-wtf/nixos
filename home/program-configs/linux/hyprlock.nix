@@ -4,7 +4,7 @@ let
 
   # Prints the path of the cached cover, or nothing (hyprlock then draws no image).
   cover = pkgs.writeShellScript "lock-cover" ''
-    export PATH=${pkgs.lib.makeBinPath (with pkgs; [ playerctl curl coreutils ])}
+    export PATH=${pkgs.lib.makeBinPath (with pkgs; [ playerctl curl coreutils findutils ])}
     url=$(playerctl -p ${players} metadata mpris:artUrl 2>/dev/null) || exit 0
     case "$url" in
       file://*) echo "''${url#file://}"; exit 0 ;;
@@ -16,7 +16,12 @@ let
     ext="''${url##*.}"
     case "$ext" in png|jpg|jpeg|webp) ;; *) ext=jpg ;; esac
     f="$dir/$(printf '%s' "$url" | sha1sum | cut -c1-16).$ext"
-    [ -s "$f" ] || curl -sfL --max-time 5 -o "$f" "$url" || exit 0
+    if [ ! -s "$f" ]; then
+      tmp=$(mktemp "$dir/.tmp.XXXXXX")
+      trap 'rm -f "$tmp"' EXIT
+      curl -sfL --max-time 5 -o "$tmp" "$url" && [ -s "$tmp" ] && mv -f "$tmp" "$f" || exit 0
+    fi
+    find "$dir" -maxdepth 1 -type f -mtime +30 -delete 2>/dev/null || true
     echo "$f"
   '';
 in
@@ -82,7 +87,7 @@ in
           text = ''cmd[update:1000] date +"%H:%M"'';
           font_family = "JetBrainsMono Nerd Font";
           font_size = 112;
-          color = "rgb(94e2d5)";   # teal (Akzent)
+          color = "rgb(94e2d5)";   # teal (accent)
           position = "0, 190";
           halign = "center";
           valign = "center";
@@ -126,7 +131,7 @@ in
         # Now playing
         {
           monitor = "";
-          text = ''cmd[update:2000] playerctl -p ${players} metadata --format '{{ artist }} · {{ title }}' 2>/dev/null'';
+          text = ''cmd[update:2000] a=$(playerctl -p ${players} metadata artist 2>/dev/null); t=$(playerctl -p ${players} metadata title 2>/dev/null); [ -n "$t" ] && echo "''${a:+$a · }$t"'';
           font_family = "JetBrainsMono Nerd Font";
           font_size = 14;
           color = "rgb(cdd6f4)";

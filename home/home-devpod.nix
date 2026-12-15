@@ -49,10 +49,7 @@ in
 
   services.gpg-agent.pinentry.package = lib.mkForce pinentryTmux;
 
-  programs.ssh.settings."*" = {
-    User = "root";
-    IdentityAgent = "\${XDG_RUNTIME_DIR}/gnupg/S.gpg-agent.ssh";
-  };
+  programs.ssh.settings."*".IdentityAgent = "\${XDG_RUNTIME_DIR}/gnupg/S.gpg-agent.ssh";
 
   programs.neovim.initLua = lib.mkAfter ''
     vim.g.clipboard = "osc52"
@@ -65,5 +62,5 @@ in
     defaultToAgentsView = false;
   };
 
-  home.packages = with pkgs; [ kubectl fluxcd gh go jdk jq kubelogin-oidc ];
+  home.packages = with pkgs; [ kubectl fluxcd gh go jdk kubelogin-oidc ];
 }

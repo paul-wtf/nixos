@@ -42,8 +42,14 @@
         callback = function(ev)
           local client = vim.lsp.get_clients({ bufnr = ev.buf, name = "gopls" })[1]
           if not client then return end
-          local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
-          params.context = { only = { "source.organizeImports" }, diagnostics = {} }
+          local params = {
+            textDocument = vim.lsp.util.make_text_document_params(ev.buf),
+            range = {
+              start = { line = 0, character = 0 },
+              ["end"] = { line = vim.api.nvim_buf_line_count(ev.buf), character = 0 },
+            },
+            context = { only = { "source.organizeImports" }, diagnostics = {} },
+          }
           local res = client:request_sync("textDocument/codeAction", params, 2000, ev.buf)
           for _, action in ipairs(res and res.result or {}) do
             if action.edit then
@@ -60,6 +66,9 @@
         group = go_group,
         pattern = "*.go",
         callback = function(ev)
+          if vim.bo[ev.buf].buftype ~= "" or not vim.bo[ev.buf].modifiable then return end
+          local lines = vim.api.nvim_buf_get_lines(ev.buf, 0, -1, false)
+          if #lines > 1 or (#lines == 1 and lines[1] ~= "") then return end
           local path = vim.fn.fnamemodify(ev.file, ":p")
           if vim.fn.getfsize(path) > 0 then return end
           local dir = vim.fn.fnamemodify(path, ":h")
@@ -122,9 +131,13 @@
 
       local function go_impl()
         local struct, node = go_struct_name()
-        local client = vim.lsp.get_clients({ bufnr = 0, name = "gopls" })[1]
-        if not struct or not client then
+        if not struct then
           vim.notify("Cursor is not inside a type declaration", vim.log.levels.WARN)
+          return
+        end
+        local client = vim.lsp.get_clients({ bufnr = 0, name = "gopls" })[1]
+        if not client then
+          vim.notify("gopls is not attached to this buffer", vim.log.levels.WARN)
           return
         end
         local buf = vim.api.nvim_get_current_buf()

@@ -24,6 +24,7 @@ let
              nvim-log pipe [title]
              nvim-log show file [title]
              nvim-log progress current total [message]
+             nvim-log finish file [code|failed]
              nvim-log close
       EOF
         exit 2
@@ -42,7 +43,7 @@ let
         mkdir -p "$dir"
         find "$dir" -name '*.log' -mtime +7 -delete 2> /dev/null || true
         slug=$(printf '%s' "$1" | tr -cs 'A-Za-z0-9._-' '-' | cut -c1-40)
-        log_file=$(realpath -m "$dir/$(date +%Y%m%d-%H%M%S)-$slug.log")
+        log_file=$(realpath -m "$dir/$(date +%Y%m%d-%H%M%S)-$$-$slug.log")
         : > "$log_file"
       }
 
@@ -134,7 +135,7 @@ let
   # Claude Code writes task output to <tmp>/claude-<uid>/<project>/<process>/tasks/<id>.output.
   # <process> equals session_id only until a resume, so the hooks search the whole project;
   # <project> is the directory of transcript_path.
-  setProject = ''project=/tmp/claude-$(id -u)/$(basename "$(dirname "$($jq -r .transcript_path <<< "$input")")")'';
+  setProject = ''project="''${TMPDIR:-/tmp}"/claude-$(id -u)/$(basename "$(dirname "$($jq -r .transcript_path <<< "$input")")")'';
 
   setState = ''state="''${XDG_STATE_HOME:-$HOME/.local/state}/nvim-log/tools"; mkdir -p "$state"'';
 
@@ -176,9 +177,12 @@ let
         [ -e "$f" ] || continue
         claim "$f" || true
         ${lib.getExe nvimLog} show "$f" "$title"
-        [ -d /proc/self ] || exit 0
         pid=""
-        while read -r p out; do [ "$out" = "$f" ] && pid=$p; done < <(task_shells)
+        if [ -d /proc/self ]; then
+          while read -r p out; do [ "$out" = "$f" ] && pid=$p; done < <(task_shells)
+        elif [ -x /usr/sbin/lsof ]; then
+          pid=$(/usr/sbin/lsof -t -- "$f" 2>/dev/null | head -n 1 || true)
+        fi
         (
           [ -z "$pid" ] || ${pkgs.coreutils}/bin/tail --pid="$pid" -f /dev/null
           exec ${lib.getExe nvimLog} finish "$f"
@@ -299,8 +303,9 @@ in
 
   programs.neovim = {
     enable = true;
-    # User sessions only: on NixOS, root keeps vim from common/environment.nix.
+    # User sessions only: on NixOS, root keeps vim from common/programs.nix.
     defaultEditor = true;
+    vimAlias = true;
 
     extraPackages = with pkgs; [ nixd ripgrep fd fzf ];
 
@@ -369,10 +374,10 @@ in
 
         vim.api.nvim_create_autocmd("FileType", {
           pattern = "nix",
-          callback = function()
-            vim.bo.shiftwidth = 2
-            vim.bo.softtabstop = 2
-            vim.bo.tabstop = 2
+          callback = function(ev)
+            vim.bo[ev.buf].shiftwidth = 2
+            vim.bo[ev.buf].softtabstop = 2
+            vim.bo[ev.buf].tabstop = 2
           end,
         })
 

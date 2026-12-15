@@ -106,100 +106,6 @@
         "type": "github"
       }
     },
-    "flake-utils": {
-      "inputs": {
-        "systems": "systems"
-      },
-      "locked": {
-        "lastModified": 1794427683,
-        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
-        "owner": "numtide",
-        "repo": "flake-utils",
-        "rev": "cd489559845d81f673a12885576016c65cbe9363",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "flake-utils",
-        "type": "github"
-      }
-    },
-    "gpu-screen-recorder": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797093266,
-        "narHash": "sha256-1sYwJ7BV1CHrlt1KW5WqgR9/DWkFpA3nBmRqCL+k8m0=",
-        "ref": "refs/heads/master",
-        "rev": "7c645e461dd987fb3fafa869ef340125c882a732",
-        "revCount": 1572,
-        "type": "git",
-        "url": "https://repo.dec05eba.com/gpu-screen-recorder"
-      },
-      "original": {
-        "type": "git",
-        "url": "https://repo.dec05eba.com/gpu-screen-recorder"
-      }
-    },
-    "gpu-screen-recorder-notification": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796959535,
-        "narHash": "sha256-voSwa6XhVyjUEu+Y6DwHvx/0tLrD/IO7wtoLgylgAZU=",
-        "ref": "refs/heads/master",
-        "rev": "51b9d8fa718dbd0d421b6df083f9e059db4e022e",
-        "revCount": 129,
-        "submodules": true,
-        "type": "git",
-        "url": "https://repo.dec05eba.com/gpu-screen-recorder-notification"
-      },
-      "original": {
-        "submodules": true,
-        "type": "git",
-        "url": "https://repo.dec05eba.com/gpu-screen-recorder-notification"
-      }
-    },
-    "gpu-screen-recorder-ui": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796987655,
-        "narHash": "sha256-O9NOBXfyZAZbg+80Iqfl1NGxNt5D/AC29CQVCsCpPww=",
-        "ref": "refs/heads/master",
-        "rev": "4cf6bff53e670f80f0e4a7b857611dcaa9c503d1",
-        "revCount": 894,
-        "submodules": true,
-        "type": "git",
-        "url": "https://repo.dec05eba.com/gpu-screen-recorder-ui"
-      },
-      "original": {
-        "submodules": true,
-        "type": "git",
-        "url": "https://repo.dec05eba.com/gpu-screen-recorder-ui"
-      }
-    },
-    "gsr-ui-nix": {
-      "inputs": {
-        "flake-utils": "flake-utils",
-        "gpu-screen-recorder": "gpu-screen-recorder",
-        "gpu-screen-recorder-notification": "gpu-screen-recorder-notification",
-        "gpu-screen-recorder-ui": "gpu-screen-recorder-ui",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797097247,
-        "narHash": "sha256-+7lDDvalMrIMFBVoZ89o/m8yToiUs+vzq8Jl51JvVks=",
-        "owner": "rPlakama",
-        "repo": "gsr-ui-nix",
-        "rev": "195e921259e24f44ceb0e7b03518811961bd2baf",
-        "type": "github"
-      },
-      "original": {
-        "owner": "rPlakama",
-        "repo": "gsr-ui-nix",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -216,28 +122,6 @@
       },
       "original": {
         "owner": "nix-community",
-        "repo": "home-manager",
-        "type": "github"
-      }
-    },
-    "home-manager_2": {
-      "inputs": {
-        "nixpkgs": [
-          "nixcord",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796789813,
-        "narHash": "sha256-xM7h7yqLkcKaEeRxS8BCQp1h+CJFV/e7UpSgYVuA8jc=",
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "rev": "2020811f261f0a8257e5da64fcff740fb11e6b2e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "ref": "release-26.11",
         "repo": "home-manager",
         "type": "github"
       }
@@ -263,7 +147,7 @@
         "bun2nix": "bun2nix",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
-        "systems": "systems_2"
+        "systems": "systems"
       },
       "locked": {
         "lastModified": 1797070823,
@@ -300,35 +184,23 @@
         "type": "github"
       }
     },
-    "nix-darwin_2": {
-      "inputs": {
-        "nixpkgs": [
-          "nixcord",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796951616,
-        "narHash": "sha256-ZhNMA0s3tq73tuDASYMTegvYR+zJB1pEtjI2YOn+t1Y=",
-        "owner": "nix-darwin",
-        "repo": "nix-darwin",
-        "rev": "90450f8d2603387ac9b59e1c967ff6074d42a087",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-darwin",
-        "ref": "nix-darwin-26.11",
-        "repo": "nix-darwin",
-        "type": "github"
-      }
-    },
     "nixcord": {
       "inputs": {
-        "home-manager": "home-manager_2",
-        "nix-darwin": "nix-darwin_2",
-        "nixpkgs": "nixpkgs_2",
-        "nixpkgs-ci": "nixpkgs-ci",
-        "nixpkgs-packages": "nixpkgs-packages",
+        "home-manager": [
+          "home-manager"
+        ],
+        "nix-darwin": [
+          "nix-darwin"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nixpkgs-ci": [
+          "nixpkgs"
+        ],
+        "nixpkgs-packages": [
+          "nixpkgs"
+        ],
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
@@ -361,46 +233,7 @@
         "type": "github"
       }
     },
-    "nixpkgs-ci": {
-      "locked": {
-        "lastModified": 1796878850,
-        "narHash": "sha256-qDlAwzbyYrbYm/PIKYPlpLKOV+fi2da5fuK0QT/69SM=",
-        "rev": "aa994752b26810444f71141fd14eb427c0748824",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1139721.aa994752b268/nixexprs.tar.zst"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst"
-      }
-    },
-    "nixpkgs-packages": {
-      "locked": {
-        "lastModified": 1796878850,
-        "narHash": "sha256-qDlAwzbyYrbYm/PIKYPlpLKOV+fi2da5fuK0QT/69SM=",
-        "rev": "aa994752b26810444f71141fd14eb427c0748824",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1139721.aa994752b268/nixexprs.tar.zst"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst"
-      }
-    },
     "nixpkgs_2": {
-      "locked": {
-        "lastModified": 1796759870,
-        "narHash": "sha256-mmnEk77AphSjhcMOY7CCmtB/PfQIg0iNzMWOxLbOgO0=",
-        "rev": "4d32be5ef474bfdd57d7074c70e61e1f029b62af",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.1731.4d32be5ef474/nixexprs.tar.zst"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst"
-      }
-    },
-    "nixpkgs_3": {
       "locked": {
         "lastModified": 1796840808,
         "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
@@ -416,7 +249,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1791487292,
         "narHash": "sha256-tqM7xDEsaeK1p6VvRygeZ9LkQRpUUkbRT02BHv6hnTM=",
@@ -453,13 +286,12 @@
         "catppuccin": "catppuccin",
         "disko": "disko",
         "dotfiles": "dotfiles",
-        "gsr-ui-nix": "gsr-ui-nix",
         "home-manager": "home-manager",
         "humanizer": "humanizer",
         "llm-agents": "llm-agents",
         "nix-darwin": "nix-darwin",
         "nixcord": "nixcord",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_2",
         "rodecaster-volume-bridge": "rodecaster-volume-bridge",
         "streamcontroller-tidal": "streamcontroller-tidal",
         "tidaluna": "tidaluna"
@@ -496,24 +328,9 @@
         "type": "github"
       }
     },
-    "systems_2": {
-      "locked": {
-        "lastModified": 1791244623,
-        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
-        "owner": "nix-systems",
-        "repo": "default",
-        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-systems",
-        "repo": "default",
-        "type": "github"
-      }
-    },
     "tidaluna": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
         "lastModified": 1795930279,

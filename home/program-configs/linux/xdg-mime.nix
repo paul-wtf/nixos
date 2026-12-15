@@ -3,7 +3,7 @@ let
   imageTypes = [ "png" "jpeg" "gif" "webp" "bmp" "tiff" "svg+xml" "avif" "heic" ];
 in
 {
-  home.packages = [ pkgs.feh ];
+  home.packages = [ pkgs.imv ];
 
   # Default applications for file types (writes ~/.config/mimeapps.list)
   xdg.mimeApps = {
@@ -22,7 +22,7 @@ in
       "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
       "x-scheme-handler/magnet" = "org.qbittorrent.qBittorrent.desktop";
       "application/x-bittorrent" = "org.qbittorrent.qBittorrent.desktop";
-    } // lib.genAttrs (map (t: "image/${t}") imageTypes) (_: "feh.desktop");
+    } // lib.genAttrs (map (t: "image/${t}") imageTypes) (_: "imv.desktop");
     associations.added = {
       "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
       "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";

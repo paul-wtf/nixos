@@ -1,11 +1,11 @@
-{ pkgs, lib, gsr-ui-nix, ... }:
+{ pkgs, lib, ... }:
 let
   # Tidal media widget served by tidal-hifi's streamer tools.
   url = "http://localhost:2403/streamer-tools/widget5";
   shm = "gsr-web-overlay.shm";
 
-  gsr = gsr-ui-nix.packages.${pkgs.stdenv.hostPlatform.system}.gpu-screen-recorder.overrideAttrs (old: {
-    # 6.0.2 builds the plugin color conversion without the external-texture
+  gsr = pkgs.gpu-screen-recorder.overrideAttrs (old: {
+    # Upstream builds the plugin color conversion without the external-texture
     # shader, so every plugin aborts on an assertion under KMS capture on NVIDIA.
     patches = (old.patches or [ ]) ++ [ ./plugin-external-texture.patch ];
   });
@@ -60,12 +60,16 @@ in
   environment.systemPackages = [ (lib.hiPrio recorder) ];
 
   home-manager.users.paul.systemd.user.services.gsr-web-overlay = {
-    Unit.Description = "Render the Tidal widget for the gpu-screen-recorder overlay";
+    Unit = {
+      Description = "Render the Tidal widget for the gpu-screen-recorder overlay";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
     Service = {
       ExecStart = "${feed}/bin/gsr-web-overlay-feed --shm %t/${shm} --profile %t/gsr-web-overlay-chromium --scale 1.5 --chromium ${lib.getExe pkgs.chromium} ${url}";
       Restart = "always";
       RestartSec = 5;
     };
-    Install.WantedBy = [ "default.target" ];
+    Install.WantedBy = [ "graphical-session.target" ];
   };
 }

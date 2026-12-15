@@ -13,11 +13,15 @@ let
   signDir = "/var/db/nix-codesign";
   keychain = "${signDir}/codesign.keychain-db";
   binDir = "/usr/local/libexec/nix-codesign";
-  uid = "$(id -u ${config.system.primaryUser})";
+  uid = "$(/usr/bin/id -u ${config.system.primaryUser})";
 
   signOne = name: src: ''
     if [ "$(/bin/cat "${binDir}/${name}.source" 2>/dev/null)" != "${src} $identity" ] \
         || [ ! -x "${binDir}/${name}" ]; then
+      if [ "$keychainUnlocked" = 0 ]; then
+        /usr/bin/security unlock-keychain -p "$(/bin/cat "${signDir}/password")" "${keychain}"
+        keychainUnlocked=1
+      fi
       echo "signing ${name} for a stable Accessibility grant..."
       /bin/cp -f "${src}" "${binDir}/.${name}.tmp"
       /bin/chmod 755 "${binDir}/.${name}.tmp"
@@ -30,14 +34,17 @@ let
 in
 {
   system.activationScripts.extraActivation.text = ''
-    if [ ! -e "${keychain}" ]; then
+    if [ ! -e "${keychain}" ] || [ ! -s "${signDir}/identity" ]; then
       echo "creating local code signing identity in ${signDir}..."
       /bin/mkdir -p "${signDir}"
       /bin/chmod 700 "${signDir}"
-      tmp=$(/usr/bin/mktemp -d)
-      /usr/bin/openssl rand -hex 32 > "${signDir}/password"
-      /bin/chmod 600 "${signDir}/password"
-      /bin/cat > "$tmp/cert.cnf" <<'EOF'
+      /bin/rm -f "${keychain}" "${signDir}/identity"
+      (
+        tmp=$(/usr/bin/mktemp -d)
+        trap '/bin/rm -rf "$tmp"' EXIT
+        /usr/bin/openssl rand -hex 32 > "${signDir}/password"
+        /bin/chmod 600 "${signDir}/password"
+        /bin/cat > "$tmp/cert.cnf" <<'EOF'
     [req]
     distinguished_name=dn
     x509_extensions=ext
@@ -49,24 +56,25 @@ in
     keyUsage=critical,digitalSignature
     extendedKeyUsage=critical,codeSigning
     EOF
-      /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 36500 \
-        -config "$tmp/cert.cnf" -keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2>/dev/null
-      /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
-        -out "$tmp/id.p12" -passout pass:import
-      /usr/bin/security create-keychain -p "$(/bin/cat "${signDir}/password")" "${keychain}"
-      /usr/bin/security set-keychain-settings "${keychain}"
-      /usr/bin/security import "$tmp/id.p12" -k "${keychain}" -P import -T /usr/bin/codesign
-      /usr/bin/security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
-        -k "$(/bin/cat "${signDir}/password")" "${keychain}" > /dev/null
-      /usr/bin/openssl x509 -in "$tmp/cert.pem" -noout -fingerprint -sha1 \
-        | /usr/bin/sed 's/.*=//; s/://g' > "${signDir}/identity"
-      /bin/rm -rf "$tmp"
+        /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 36500 \
+          -config "$tmp/cert.cnf" -keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2>/dev/null
+        /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
+          -out "$tmp/id.p12" -passout pass:import
+        /usr/bin/security create-keychain -p "$(/bin/cat "${signDir}/password")" "${keychain}"
+        /usr/bin/security set-keychain-settings "${keychain}"
+        /usr/bin/security import "$tmp/id.p12" -k "${keychain}" -P import -T /usr/bin/codesign
+        /usr/bin/security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
+          -k "$(/bin/cat "${signDir}/password")" "${keychain}" > /dev/null
+        /usr/bin/openssl x509 -in "$tmp/cert.pem" -noout -fingerprint -sha1 \
+          | /usr/bin/sed 's/.*=//; s/://g' > "${signDir}/identity.tmp"
+        /bin/mv -f "${signDir}/identity.tmp" "${signDir}/identity"
+      )
     fi
 
-    /usr/bin/security unlock-keychain -p "$(/bin/cat "${signDir}/password")" "${keychain}"
     identity=$(/bin/cat "${signDir}/identity")
     /bin/mkdir -p "${binDir}"
     codesignChanged=""
+    keychainUnlocked=0
     ${lib.concatStrings (lib.mapAttrsToList signOne binaries)}
   '';
 
@@ -76,7 +84,7 @@ in
 
   system.activationScripts.postActivation.text = ''
     for agent in $codesignChanged; do
-      launchctl kickstart -k "gui/${uid}/org.nixos.$agent" || true
+      /bin/launchctl kickstart -k "gui/${uid}/org.nixos.$agent" || true
     done
   '';
 }

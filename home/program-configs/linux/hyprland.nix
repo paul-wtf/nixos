@@ -166,8 +166,6 @@ in
 
             -- Quickshell's Theme.qml sets the image that belongs to the theme.
             hl.exec_cmd("uwsm app -- awww-daemon")
-            hl.exec_cmd("uwsm app -- steam -silent")
-            hl.exec_cmd("uwsm app -- gsr-ui")
             hl.exec_cmd("uwsm app -- Telegram -startintray")
         end)
       '';
@@ -214,7 +212,6 @@ in
         };
 
         dwindle = { preserve_split = true; };
-        master = { new_status = "master"; };
 
         # Native scrolling layout (since Hyprland 0.51, usable here via toggle
         # SUPER+TAB).
@@ -230,7 +227,7 @@ in
         # needing a working dispatcher.
         misc = {
           force_default_wallpaper = -1;
-          disable_hyprland_logo = false;
+          disable_hyprland_logo = true;
           mouse_move_enables_dpms = true;
           key_press_enables_dpms = true;
           enable_swallow = true;
@@ -261,7 +258,6 @@ in
           repeat_delay = 300;
           accel_profile = "flat";
           follow_mouse = 1;
-          sensitivity = -0.1;
           touchpad = {
             natural_scroll = true;
             scroll_factor = 0.2;
@@ -275,8 +271,6 @@ in
 
       gesture = [ { fingers = 3; direction = "horizontal"; action = "workspace"; } ];
 
-      device = [ { name = "epic-mouse-v1"; sensitivity = -0.5; } ];
-
       layer_rule = [
         { name = "quickshell-blur"; match = { namespace = "quickshell"; }; blur = true; ignore_alpha = 0.05; }
         { name = "rofi-blur"; match = { namespace = "rofi"; }; blur = true; ignore_alpha = 0.05; }
@@ -287,11 +281,6 @@ in
         # Controller-only gaming produces no input, so hypridle would blank a running game.
         { name = "idle-inhibit-fullscreen"; match = { class = ".*"; }; idle_inhibit = "fullscreen"; }
         { name = "fix-xwayland-drags"; match = { class = "^$"; title = "^$"; xwayland = true; float = true; fullscreen = false; pin = false; }; no_focus = true; }
-        { name = "move-hyprland-run"; match = { class = "hyprland-run"; }; move = "20 monitor_h-120"; float = true; }
-        # The XENEON EDGE (workspace 2) shows the Quickshell dashboard instead.
-        { name = "discord-position"; match = { class = "^(discord|com[.]discord[.]libdiscord)$"; }; workspace = "3"; }
-        { name = "tidal-position"; match = { class = "^tidal-hifi$"; }; workspace = "4"; }
-        { name = "steam-bigpicture"; match = { class = "^steam$"; title = "^Steam Big Picture Mode$"; }; monitor = "HDMI-A-1"; fullscreen = true; }
         # Class prefix follows CHROME_WRAPPER, so it is brave-origin now; the optional
         # group keeps the rule working if we ever go back to the regular Brave build.
         { name = "bitwarden-extension"; match = { class = "^brave(-origin)?-nngceckbapebfimnlniiiahkandclblb-Default$"; }; float = true; }
@@ -299,7 +288,6 @@ in
         { name = "pavucontrol-float"; match = { class = "^org[.]pulseaudio[.]pavucontrol$"; }; float = true; size = "900 600"; center = true; }
         { name = "portal-file-chooser"; match = { class = "^xdg-desktop-portal-gtk$"; }; float = true; size = "1100 700"; center = true; }
         { name = "file-dialog-float"; match = { title = "^(Open File|Open Files|Open Folder|Save File|Save As|Select a File|Choose Files?)$"; }; float = true; size = "1100 700"; center = true; }
-        { name = "steam-friends-float"; match = { class = "^steam$"; title = "^Friends List$"; }; float = true; size = "420 720"; }
         {
           name = "picture-in-picture";
           match = { title = "^Picture[- ]in[- ][Pp]icture$"; };
@@ -321,6 +309,7 @@ in
     export XCURSOR_SIZE=24
     export XCURSOR_THEME=catppuccin-mocha-dark-cursors
     export HYPRCURSOR_SIZE=24
+    export HYPRCURSOR_THEME=catppuccin-mocha-dark-cursors
     export QT_QPA_PLATFORMTHEME=qt6ct
     export QT_STYLE_OVERRIDE=kvantum
   '';
@@ -330,5 +319,5 @@ in
   services.cliphist.enable = true;
   services.wl-clip-persist.enable = true;
 
-  home.packages = with pkgs; [ rofi launcher quickshell jq cava awww playerctl screenshot clip-pick ];
+  home.packages = with pkgs; [ rofi launcher quickshell cava awww playerctl screenshot clip-pick ];
 }

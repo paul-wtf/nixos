@@ -1,9 +1,8 @@
 { pkgs, ... }:
 {
-  # RAPL energy_uj has been root-only since the Platypus vulnerability. Make it
-  # readable again via udev for the quickshell CPU power display (desktop +
-  # laptop).
+  # RAPL energy_uj has been root-only since Platypus; expose it only to wheel
+  # for the Quickshell CPU power display.
   services.udev.extraRules = ''
-    SUBSYSTEM=="powercap", ACTION=="add", RUN+="${pkgs.coreutils}/bin/chmod a+r /sys%p/energy_uj"
+    SUBSYSTEM=="powercap", ACTION=="add", TEST=="/sys%p/energy_uj", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys%p/energy_uj", RUN+="${pkgs.coreutils}/bin/chmod 0640 /sys%p/energy_uj"
   '';
 }

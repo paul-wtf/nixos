@@ -39,16 +39,23 @@ in
 
     extraConfig = ''
       # Load the Scripting Addition (and reload it automatically after a Dock restart).
-      yabai -m signal --add event=dock_did_restart action="sudo yabai --load-sa"
-      sudo yabai --load-sa
+      ${yabai} -m signal --add event=dock_did_restart action="sudo ${yabai} --load-sa"
+      sudo ${yabai} --load-sa
 
       # Make sure 10 spaces exist (for alt-1..10). Idempotent: only creates
       # as many as needed to reach 10 (with >=10 nothing happens).
-      space_count=$(yabai -m query --spaces | ${pkgs.jq}/bin/jq length)
-      while [ "$space_count" -lt 10 ]; do
-        yabai -m space --create
-        space_count=$((space_count + 1))
-      done
+      space_count=$(${yabai} -m query --spaces 2>/dev/null | ${pkgs.jq}/bin/jq length 2>/dev/null || true)
+      if [ -n "$space_count" ] && [ "$space_count" -ge 0 ] 2>/dev/null; then
+        while [ "$space_count" -lt 10 ]; do
+          ${yabai} -m space --create
+          space_count=$((space_count + 1))
+        done
+      fi
+
+      # Float dialogs and utility windows (parity with Hyprland window_rule).
+      ${yabai} -m rule --add app="^(System Settings|System Information|Calculator|Archive Utility|Activity Monitor)$" manage=off
+      ${yabai} -m rule --add app="^Finder$" title="(Co(py|nnect)|Move|Info|Pref)" manage=off
+      ${yabai} -m rule --add title="^Picture[- ]in[- ][Pp]icture$" manage=off sticky=on
     '';
   };
 
@@ -84,6 +91,22 @@ in
       lalt - up              : ${yabai} -m window --focus north
       lalt - down            : ${yabai} -m window --focus south
 
+      # ── Move (warp) window ──────────────────────────────────
+      lalt + shift - left    : ${yabai} -m window --warp west
+      lalt + shift - right   : ${yabai} -m window --warp east
+      lalt + shift - up      : ${yabai} -m window --warp north
+      lalt + shift - down    : ${yabai} -m window --warp south
+
+      # ── Resize window ───────────────────────────────────────
+      lalt + ctrl - left     : ${yabai} -m window --resize right:-40:0 || ${yabai} -m window --resize left:-40:0
+      lalt + ctrl - right    : ${yabai} -m window --resize right:40:0  || ${yabai} -m window --resize left:40:0
+      lalt + ctrl - up       : ${yabai} -m window --resize bottom:0:-40 || ${yabai} -m window --resize top:0:-40
+      lalt + ctrl - down     : ${yabai} -m window --resize bottom:0:40  || ${yabai} -m window --resize top:0:40
+
+      # ── Move window between displays ────────────────────────
+      lalt + cmd - left      : ${yabai} -m window --display prev; ${yabai} -m display --focus prev
+      lalt + cmd - right     : ${yabai} -m window --display next; ${yabai} -m display --focus next
+
       # ── Switch workspaces (spaces) 1..10 ────────────────────
       lalt - 1 : ${yabai} -m space --focus 1
       lalt - 2 : ${yabai} -m space --focus 2
@@ -111,12 +134,15 @@ in
   };
 
   # skhd does NOT reload its config when darwin-rebuild only swaps the symlink
-  # target of /etc/skhdrc — from skhd's point of view the watched path never
-  # changes, and the launchd plist (and with it the service) stays unchanged.
-  # Therefore restart it explicitly after every activation.
+  # target of /etc/skhdrc — skip if codesign.nix already restarted it.
   system.activationScripts.postActivation.text = ''
-    echo "restarting skhd (config lives in /etc/skhdrc, plist never changes)..."
-    launchctl kickstart -k "gui/$(id -u ${config.system.primaryUser})/org.nixos.skhd" || true
+    case " $codesignChanged " in
+      *" skhd "*) ;;
+      *)
+        echo "restarting skhd (config lives in /etc/skhdrc, plist never changes)..."
+        /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u ${config.system.primaryUser})/org.nixos.skhd" || true
+        ;;
+    esac
   '';
 
   # ── JankyBorders: active window border (replaces Hyprland's gradient border) ──

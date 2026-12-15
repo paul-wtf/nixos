@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   imports = [
     ../../common
@@ -6,8 +6,10 @@
     ./boot.nix
     ./nvidia.nix
     ../../common/sddm.nix
-    ./audio.nix
     ./gaming.nix
+    ./frameaverage.nix
+    ./resolve-reencode.nix
+    ./resolve-mcp.nix
     ./coolercontrol.nix
     ./lact.nix
     ./streamcontroller.nix
@@ -19,7 +21,6 @@
     ./xeneon-edge.nix
     ./gsr-web-overlay
     ./wireguard.nix
-    ./clips-upload.nix
   ];
 
   home-manager.users.paul.imports =
@@ -29,8 +30,19 @@
       ./mangohud.nix
       ./hyprland-monitors.nix
       ./idle.nix
-      ./sundara-eq.nix
+      ./clips-upload.nix
     ];
+
+  environment.systemPackages = with pkgs; [
+    davinci-resolve-studio
+    qbittorrent
+  ];
+
+  programs.gpu-screen-recorder = {
+    enable = true;
+    ui.enable = true;
+  };
+
   networking.hostName = "paul-desktop";
 
   # Minecraft (25565) for other NetBird peers only -- scoped to wt0 so the

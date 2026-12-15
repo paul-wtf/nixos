@@ -33,9 +33,9 @@ class Shm:
         self.seq = HEADER.unpack_from(self.map, 0)[1] & ~1
 
     def write(self, w, h, pixels):
-        HEADER.pack_into(self.map, 0, MAGIC, self.seq + 1, w, h)
+        HEADER.pack_into(self.map, 0, MAGIC, (self.seq + 1) & 0xFFFFFFFF, w, h)
         self.map[HEADER.size:HEADER.size + len(pixels)] = pixels
-        self.seq += 2
+        self.seq = (self.seq + 2) & 0xFFFFFFFF
         HEADER.pack_into(self.map, 0, MAGIC, self.seq, w, h)
 
 
@@ -80,6 +80,22 @@ def devtools_port(profile, chrome):
     sys.exit("chromium did not open a DevTools port")
 
 
+def devtools_target(port, chrome):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if chrome.poll() is not None:
+            sys.exit(f"chromium exited with {chrome.returncode}")
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=2) as r:
+                for target in json.load(r):
+                    if target.get("type") == "page" and target.get("webSocketDebuggerUrl"):
+                        return target["webSocketDebuggerUrl"]
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.1)
+    sys.exit("chromium did not expose a DevTools page target")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("url")
@@ -95,12 +111,11 @@ def main():
     shm = Shm(args.shm)
     shm.write(0, 0, b"")
 
-    def clear_and_exit(*_):
-        shm.write(0, 0, b"")
-        sys.exit(0)
+    def handle_exit(*_):
+        raise SystemExit(0)
 
-    signal.signal(signal.SIGTERM, clear_and_exit)
-    signal.signal(signal.SIGINT, clear_and_exit)
+    signal.signal(signal.SIGTERM, handle_exit)
+    signal.signal(signal.SIGINT, handle_exit)
 
     profile = args.profile
     os.makedirs(profile, exist_ok=True)
@@ -118,13 +133,16 @@ def main():
 
     try:
         port = devtools_port(profile, chrome)
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list") as r:
-            page = next(t for t in json.load(r) if t["type"] == "page")
-        run(page["webSocketDebuggerUrl"], args, shm)
+        ws_url = devtools_target(port, chrome)
+        run(ws_url, args, shm)
     finally:
         shm.write(0, 0, b"")
         chrome.terminate()
-        chrome.wait()
+        try:
+            chrome.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            chrome.kill()
+            chrome.wait()
 
 
 def run(ws_url, args, shm):
@@ -147,20 +165,23 @@ def run(ws_url, args, shm):
 
         # Chromium's own error page must never reach the video.
         loaded = False
+        last_data = None
         for raw in ws:
             msg = json.loads(raw)
             method = msg.get("method")
             if method == "Page.screencastFrame":
                 p = msg["params"]
                 send("Page.screencastFrameAck", sessionId=p["sessionId"])
-                if loaded:
-                    shm.write(*frame_to_rgba(base64.b64decode(p["data"])))
+                if loaded and p["data"] != last_data:
+                    last_data = p["data"]
+                    shm.write(*frame_to_rgba(base64.b64decode(last_data)))
             elif method == "Page.frameNavigated":
                 frame = msg["params"]["frame"]
                 if "parentId" in frame:
                     continue
                 loaded = "unreachableUrl" not in frame
                 if not loaded:
+                    last_data = None
                     shm.write(0, 0, b"")
                     time.sleep(5)
                     send("Page.navigate", url=args.url)

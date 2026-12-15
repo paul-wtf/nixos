@@ -58,6 +58,7 @@ let
     {
       printf 'Windows Registry Editor Version 5.00\r\n'
       for nic in /sys/class/net/*; do
+        [ -r "$nic/ifindex" ] || continue
         printf '\r\n[HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\{%08X-0000-0000-0000-4E6574446576}]\r\n"NameServer"="%s"\r\n' \
           "$(cat "$nic/ifindex")" "$nameservers"
       done

@@ -18,7 +18,8 @@
   virtualisation.podman = {
     enable = true;
     dockerCompat = true;
-    defaultNetwork.settings.dnsname.enable = true;
+    defaultNetwork.settings.dns_enabled = true;
+    autoPrune.enable = true;
   };
 
   users.users.paul.extraGroups = [ "libvirtd" ];

@@ -5,7 +5,6 @@
     ./program-configs/linux/hyprland.nix
     ./program-configs/linux/quickshell.nix
     ./program-configs/linux/hyprlock.nix
-    ./program-configs/linux/vencord.nix
     ./program-configs/linux/brave.nix
     ./program-configs/linux/theming.nix
     ./program-configs/linux/rofi.nix

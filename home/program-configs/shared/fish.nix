@@ -2,24 +2,29 @@
 {
   programs.fish = {
     enable = true;
-    # Generate completions from man pages (for tools without their own fish completions)
-    generateCompletions = true;
+    # Carapace handles completions; manpage scraping slows down every switch.
+    generateCompletions = false;
     # Startup overview: hyfetch (teal-sky modules from fastfetch.nix) only in the
-    # first interactive fish per terminal window — nested shells and
-    # tmux splits inherit __greeting_shown and stay quiet.
+    # first interactive fish per terminal window — nested shells, nvim terminals
+    # and tmux splits stay quiet.
     interactiveShellInit = ''
       set -g fish_greeting
-      if not set -q __greeting_shown
+      if not set -q __greeting_shown; and not set -q NVIM
           set -gx __greeting_shown 1
           command -q hyfetch; and hyfetch
       end
     '';
     shellAliases = {
-      grep = "rg";
       ls = "eza -la --group-directories-first --icons auto";
       cat = "bat";
-      claude = "tmux new claude";
     };
+    functions.claude = ''
+      if set -q TMUX
+        command claude $argv
+      else
+        tmux new claude $argv
+      end
+    '';
   };
 
   # Install the alias targets right next to the aliases so they exist on
@@ -29,16 +34,24 @@
   programs.eza.enable = true;
   programs.bat.enable = true;
 
-  # Completions for hundreds of CLIs (git, docker, kubectl, nix, ...) incl. descriptions
   programs.carapace = {
     enable = true;
     enableFishIntegration = true;
   };
 
-  # Fuzzy finder: Ctrl+R = fuzzy history, Ctrl+T = files, Alt+C = cd
   programs.fzf = {
     enable = true;
     enableFishIntegration = true;
+  };
+
+  programs.zoxide = {
+    enable = true;
+    enableFishIntegration = true;
+  };
+
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
   };
 
   home.sessionPath = [ "$HOME/.local/bin" ];

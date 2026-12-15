@@ -29,14 +29,17 @@ in
       Description = "RodeCaster MIDI Volume Bridge";
       # Which player is driven lives in the runtime config TOML, not here:
       # target = "tidal" (websocket to the TidaLuna plugin, needs a [tidal]
-      # ws_url) or target = "spotify" (MPRIS on the session bus). Both the
-      # session bus and pipewire-pulse (MIDI stack) have to be up either way.
-      After = [ "pipewire-pulse.service" "dbus.socket" ];
+      # ws_url) or target = "spotify" (MPRIS on the session bus).
+      After = [ "sound.target" "dbus.socket" ];
+      # Never give up when the RØDECaster powers on late or after a USB reset.
+      StartLimitIntervalSec = 0;
     };
     Service = {
       ExecStart = "${bridge}/bin/rodecaster-volume-bridge";
       Restart = "on-failure";
-      RestartSec = 2;
+      RestartSec = 5;
+      RestartSteps = 5;
+      RestartMaxDelaySec = 30;
     };
     Install = {
       WantedBy = [ "default.target" ];

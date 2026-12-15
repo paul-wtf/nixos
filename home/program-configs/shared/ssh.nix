@@ -6,8 +6,14 @@
     enableDefaultConfig = false;
 
     settings = {
-      # Load keys into the agent automatically on first use.
-      "*".AddKeysToAgent = "yes";
+      "*" = {
+        AddKeysToAgent = "yes";
+        ServerAliveInterval = 30;
+        ServerAliveCountMax = 3;
+        ControlMaster = "auto";
+        ControlPath = "~/.ssh/cm-%C";
+        ControlPersist = "10m";
+      };
 
       # github: the key comes from gpg-agent, which serves the OpenPGP
       # authentication subkey -- named as IdentityAgent in linux/gpg-agent.nix
