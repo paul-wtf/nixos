@@ -5,7 +5,11 @@ set -euo pipefail
 dir=$(dirname "$(readlink -f "$0")")
 json="$dir/proton-cachyos.json"
 
-latest=$(curl -fsSL 'https://api.github.com/repos/CachyOS/proton-cachyos/releases?per_page=30' \
+gh_auth=()
+token=${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}
+[[ -n $token ]] && gh_auth=(-H "Authorization: Bearer $token")
+
+latest=$(curl -fsSL "${gh_auth[@]}" 'https://api.github.com/repos/CachyOS/proton-cachyos/releases?per_page=30' \
   | jq -r '[.[] | select(.prerelease | not)
               | select(.tag_name | test("^cachyos-[0-9.]+-[0-9]{8}-slr$"))
               | .tag_name | ltrimstr("cachyos-")]

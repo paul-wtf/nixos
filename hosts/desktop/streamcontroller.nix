@@ -17,11 +17,11 @@ let
 
     postPatch = (old.postPatch or "") + ''
       for f in main.py src/backend/DeckManagement/DeckManager.py; do
-        sed -i \
-          -e '/^from StreamDeck\.DeviceManager import DeviceManager$/a from StreamDeck.ProductIDs import USBVendorIDs, USBProductIDs' \
-          -e 's/DeviceManager\.USB_VID_/USBVendorIDs.USB_VID_/g' \
-          -e 's/DeviceManager\.USB_PID_/USBProductIDs.USB_PID_/g' \
-          "$f"
+        substituteInPlace "$f" \
+          --replace-fail "from StreamDeck.DeviceManager import DeviceManager" \
+            $'from StreamDeck.DeviceManager import DeviceManager\nfrom StreamDeck.ProductIDs import USBVendorIDs, USBProductIDs' \
+          --replace-fail "DeviceManager.USB_VID_" "USBVendorIDs.USB_VID_" \
+          --replace-fail "DeviceManager.USB_PID_" "USBProductIDs.USB_PID_"
       done
     '';
   });
@@ -40,4 +40,18 @@ in
   # The folder name must match the plugin-id from manifest.json.
   home-manager.users.paul.home.file.".var/app/com.core447.StreamController/data/plugins/wtf_paul_TidalController".source =
     streamcontroller-tidal;
+
+  home-manager.users.paul.systemd.user.services.streamcontroller = {
+    Unit = {
+      Description = "StreamController";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${streamcontroller}/bin/streamcontroller -b";
+      Restart = "on-failure";
+      RestartSec = 3;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 }

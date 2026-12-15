@@ -53,10 +53,14 @@ let
         if [ -n "$folder" ]; then
           args+=(--form-string "folder=$folder")
         fi
+        local base
+        base=$(basename -- "$file")
         for attempt in 1 2 3 4 5; do
-          code=$(printf 'header = "Authorization: Bearer %s"\n' "$(< "$token_file")" \
-            | curl -sS -K - -o "$resp" -w '%{http_code}' \
-                -F "file=@\"$file\";type=video/mp4" "''${args[@]}" "$url") || code=000
+          code=$(curl -sS --connect-timeout 15 --speed-limit 10240 --speed-time 60 \
+            -K <(printf 'header = "Authorization: Bearer %s"\n' "$(< "$token_file")") \
+            -o "$resp" -w '%{http_code}' \
+            --form "file=@-;filename=$base;type=video/mp4" "''${args[@]}" "$url" \
+            < "$file") || code=000
           case $code in
             201 | 409)
               echo "$file" >> "$state"
@@ -64,14 +68,14 @@ let
               return 0
               ;;
             400 | 401 | 403 | 413)
-              notify "Clip upload rejected ($code)" "$(basename -- "$file"): $(head -c 300 "$resp" 2>/dev/null)"
+              notify "Clip upload rejected ($code)" "$base: $(head -c 300 "$resp" 2>/dev/null)"
               return 1
               ;;
           esac
           echo "Upload of $file failed ($code), attempt $attempt" >&2
           sleep $((attempt * 30))
         done
-        notify "Clip upload failed" "$(basename -- "$file") stays queued until the next clip"
+        notify "Clip upload failed" "$base stays queued for the next scan"
         return 1
       }
 
@@ -94,18 +98,27 @@ let
       }
 
       scan
-      inotifywait -m -r -q -e close_write -e moved_to --format '%w%f' "$clips" \
-        | while IFS= read -r file; do
-            case $file in
-              *.mp4) scan ;;
-            esac
-          done
+      exec 3< <(inotifywait -m -r -q -e create -e close_write -e moved_to --format '%e %w%f' "$clips")
+      while true; do
+        if IFS=' ' read -r -t 1800 events file <&3; then
+          case "$events|$file" in
+            *ISDIR*) sleep 2; scan ;;
+            *.mp4) scan ;;
+          esac
+        else
+          # Periodic fallback scan for clips that previously failed all retries.
+          scan
+        fi
+      done
     '';
   };
 in
 {
-  home-manager.users.paul.systemd.user.services.clips-upload = {
-    Unit.Description = "Upload new gpu-screen-recorder clips to Fireshare";
+  systemd.user.services.clips-upload = {
+    Unit = {
+      Description = "Upload new gpu-screen-recorder clips to Fireshare";
+      ConditionPathExists = "%h/.config/fireshare/upload-token";
+    };
     Service = {
       ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/Videos/Clips";
       ExecStart = "${upload}/bin/clips-upload";

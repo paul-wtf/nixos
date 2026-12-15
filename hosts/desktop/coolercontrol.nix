@@ -31,10 +31,4 @@
     "C /etc/coolercontrol/config.toml 0644 root root - ${./coolercontrol/config.toml}"
     "C /etc/coolercontrol/config-ui.json 0644 root root - ${./coolercontrol/config-ui.json}"
   ];
-
-  # If it87 does not auto-detect the chip (dmesg: "no device" / wrong ID),
-  # add the matching force_id here, e.g.:
-  # boot.extraModprobeConfig = ''
-  #   options it87 force_id=0x8689
-  # '';
 }

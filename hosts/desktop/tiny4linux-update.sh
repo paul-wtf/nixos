@@ -6,7 +6,11 @@ dir=$(dirname "$(readlink -f "$0")")
 json="$dir/tiny4linux.json"
 lock="$dir/../../flake.lock"
 
-latest=$(curl -fsSL https://api.github.com/repos/OpenFoxes/Tiny4Linux/releases/latest | jq -r '.tag_name // empty')
+gh_auth=()
+token=${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}
+[[ -n $token ]] && gh_auth=(-H "Authorization: Bearer $token")
+
+latest=$(curl -fsSL "${gh_auth[@]}" https://api.github.com/repos/OpenFoxes/Tiny4Linux/releases/latest | jq -r '.tag_name // empty')
 [[ -n $latest ]] || { echo "tiny4linux: no release found" >&2; exit 1; }
 version=${latest#v}
 
