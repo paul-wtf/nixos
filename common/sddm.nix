@@ -1,10 +1,10 @@
-{ pkgs, catppuccin, ... }:
+{ lib, pkgs, catppuccin, ... }:
 {
   imports = [ catppuccin.nixosModules.catppuccin ];
 
-  # X11 greeter: reliable on NVIDIA. Does NOT turn the session into X11 --
-  # Hyprland still starts as a Wayland session; X is only for the login window.
-  services.xserver.enable = true;
+  # X11 greeter by default (reliable on NVIDIA); AMD-only hosts can override to
+  # Wayland. Hyprland itself still starts as a Wayland session either way.
+  services.xserver.enable = lib.mkDefault true;
 
   services.displayManager.sddm = {
     enable = true;
@@ -28,8 +28,6 @@
   services.gnome.gcr-ssh-agent.enable = false;
 
   catppuccin = {
-    enable = true;
-    autoEnable = true;
     flavor = "mocha";
     accent = "teal";
     sddm.enable = true;

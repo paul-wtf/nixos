@@ -3,11 +3,8 @@
   imports = [
     ./locale.nix
     ./users.nix
-    ./environment.nix
+    ./audio.nix
     ./programs.nix
-    ./resolve-reencode.nix
-    ./resolve-mcp.nix
-    ./frameaverage.nix
     ./desktop.nix
     ./libinput.nix
     ./nix.nix
@@ -18,13 +15,16 @@
     ./sudo.nix
     ./virtualisation.nix
     ./netbird.nix
-    ./gc.nix
   ];
 
   networking.networkmanager.enable = true;
 
   services.openssh = {
     enable = true;
-    settings.PasswordAuthentication = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
   };
 }

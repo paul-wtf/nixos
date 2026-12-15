@@ -15,7 +15,7 @@
     DefaultSearchProviderSearchURL  = "https://search.brave.com/search?q={searchTerms}";
     DefaultSearchProviderSuggestURL = "https://search.brave.com/complete/search?output=chrome&q={searchTerms}";
 
-    # New tab -> Google
+    # New tab -> Brave Search
     NewTabPageLocation = "https://search.brave.com";
 
     # Point Bitwarden at your self-hosted instance

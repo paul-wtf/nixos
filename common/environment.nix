@@ -1,4 +1,0 @@
-{ ... }:
-{
-  environment.variables.EDITOR = "vim";
-}

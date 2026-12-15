@@ -14,12 +14,12 @@ let
     name = "resolve-reencode";
     suffix = "_resolve.mov";
     description = "Transcodes video to DNxHR HQ and audio to PCM (s16le) into a .mov container so that DaVinci Resolve can import the file.";
-    inputArgs = "-hwaccel cuda";
-    outputArgs = ''
-      -map 0:v:0 -map 0:a? \
-      -c:v dnxhd -profile:v dnxhr_hq -pix_fmt yuv422p \
-      -c:a pcm_s16le \
-    '';
+    inputArgs = [ "-hwaccel" "cuda" ];
+    outputArgs = [
+      "-map" "0:v:0" "-map" "0:a?"
+      "-c:v" "dnxhd" "-profile:v" "dnxhr_hq" "-pix_fmt" "yuv422p"
+      "-c:a" "pcm_s16le"
+    ];
   };
 in
 {
