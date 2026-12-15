@@ -1,9 +1,10 @@
-{ ... }:
+{ pkgs, ... }:
 {
   imports = [
     ./program-configs/shared/starship.nix
     ./program-configs/shared/fish.nix
-    ./program-configs/shared/vim.nix
+    ./program-configs/shared/git.nix
+    ./program-configs/shared/gpg-agent.nix
     ./program-configs/shared/neovim.nix
     ./program-configs/shared/tmux.nix
     ./program-configs/shared/hyfetch.nix
@@ -15,5 +16,6 @@
     ./program-configs/shared/ssh.nix
   ];
 
+  home.packages = [ pkgs.jq ];
   home.stateVersion = "26.05";
 }

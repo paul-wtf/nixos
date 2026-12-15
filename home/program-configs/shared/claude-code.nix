@@ -1,4 +1,4 @@
-{ lib, pkgs, humanizer, ... }:
+{ config, lib, pkgs, humanizer, ... }:
 let
   # DO_NOT_TRACK switches off both telemetry and the daily GitHub update check;
   # updates come through nixpkgs.
@@ -22,9 +22,15 @@ in
     };
   };
 
-  # Git's default global excludes file; neither machine sets core.excludesFile.
-  xdg.configFile."git/ignore".text = ''
-    .codegraph/
+  # Warn if home-manager left *.hm-bak skill backups behind: Claude Code and
+  # Antigravity still load directories ending in .hm-bak as live skills.
+  home.activation.warnSkillBackups = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    for dir in "${config.home.homeDirectory}/.claude/skills" "${config.home.homeDirectory}/.gemini/antigravity-cli/skills"; do
+      [ -d "$dir" ] || continue
+      for bak in "$dir"/*.hm-bak; do
+        [ -e "$bak" ] && echo "WARNING: stale skill backup still loaded by agent: $bak" >&2
+      done
+    done
   '';
 
   # Claude Code declaratively via the home-manager module. It writes

@@ -154,7 +154,7 @@ let
   # when the store has none — otherwise the first switch on the machine that
   # wrote the file would strand its content in a backup nobody reads again.
   claudeMdLines = ''
-    run mkdir -p "${config.home.homeDirectory}/.claude"
+    run mkdir -p "${store}" "${config.home.homeDirectory}/.claude"
     if [ -e "${claudeMdTarget}" ] && [ ! -L "${claudeMdTarget}" ]; then
       if [ -e "${claudeMd}" ]; then
         run mv "${claudeMdTarget}" "${claudeMdTarget}.pre-sync-backup-$(${pkgs.coreutils}/bin/date +%s)"
@@ -168,9 +168,6 @@ let
 
 in
 {
-  # git is needed at activation and hook runtime.
-  home.packages = [ pkgs.git ];
-
   # ── Activation: clone store + create symlinks ────────────────────────────
   # Runs on every `home-manager switch`. Idempotent: clones the store the
   # first time, afterwards only pulls; creates/refreshes the symlinks.
@@ -178,12 +175,16 @@ in
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       export PATH="${pkgs.git}/bin:${pkgs.openssh}/bin:$PATH"
       if [ ! -d "${store}/.git" ]; then
-        run git clone ${repoUrl} "${store}" || \
-          echo "claude-memory: clone failed (SSH key present?) — memories stay local"
+        run ${pkgs.coreutils}/bin/timeout 15 git clone ${repoUrl} "${store}" || \
+          echo "claude-memory: clone failed (offline or SSH key locked?) — memories stay local"
       fi
-      run ${syncScript}
       ${claudeMdLines}
-      run ${agyRulesScript}
+      if [ -d "${store}/.git" ]; then
+        run ${pkgs.coreutils}/bin/timeout 15 ${syncScript} || \
+          echo "claude-memory: sync skipped (offline or SSH key locked)"
+      else
+        run ${agyRulesScript}
+      fi
     '';
 
   home.activation.antigravityMemoryHooks = lib.hm.dag.entryAfter [ "antigravityHooks" ] (
@@ -205,12 +206,15 @@ in
     if [ -z "''${DRY_RUN:-}" ] && [ -s "${agyMemoryKeyFile}" ] && [ -f "${agyMcpConfig}" ]; then
       key=$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${agyMemoryKeyFile}")
       if [ -n "$key" ]; then
-        tmp=$(${pkgs.coreutils}/bin/mktemp "${agyMcpConfig}.XXXXXX")
-        ${pkgs.coreutils}/bin/chmod 600 "$tmp"
-        ${jq} --arg key "$key" \
-          '.mcpServers["paul-wtf-memory"].headers["X-API-Key"] = $key' \
-          "${agyMcpConfig}" > "$tmp"
-        ${pkgs.coreutils}/bin/mv "$tmp" "${agyMcpConfig}"
+        (
+          tmp=$(${pkgs.coreutils}/bin/mktemp "${agyMcpConfig}.XXXXXX")
+          trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+          ${pkgs.coreutils}/bin/chmod 600 "$tmp"
+          ${jq} --arg key "$key" \
+            '.mcpServers["paul-wtf-memory"].headers["X-API-Key"] = $key' \
+            "${agyMcpConfig}" > "$tmp"
+          ${pkgs.coreutils}/bin/mv "$tmp" "${agyMcpConfig}"
+        )
       fi
     fi
   '';

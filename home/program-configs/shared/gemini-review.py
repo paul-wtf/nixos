@@ -24,7 +24,9 @@ Read it first."""
 
 
 def git(*args, cwd=None):
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True, cwd=cwd).stdout
+    return subprocess.run(
+        ["git", *args], check=True, capture_output=True, text=True, errors="replace", cwd=cwd
+    ).stdout
 
 
 def default_base():
@@ -73,7 +75,7 @@ def remove_worktree(root, tree):
 
 def run(cmd, tree, log_path):
     text, results = [], []
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, cwd=tree)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", cwd=tree)
     try:
         read_stream(proc, log_path, text, lambda r: results.append(r))
     except BaseException:
@@ -141,7 +143,7 @@ def main():
 
     state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
     os.makedirs(os.path.join(state, "nvim-log"), exist_ok=True)
-    log_path = os.path.join(state, "nvim-log", time.strftime("%Y%m%d-%H%M%S") + "-gemini-review.log")
+    log_path = os.path.join(state, "nvim-log", f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-gemini-review.log")
     open(log_path, "w").close()
     nvim_log("show", log_path, f"gemini review against {base}")
 

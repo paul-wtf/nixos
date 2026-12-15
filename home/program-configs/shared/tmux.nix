@@ -35,6 +35,7 @@ in
       set -ga terminal-overrides ",xterm-kitty:Tc"
       set -ga terminal-overrides ",xterm-256color:RGB"
       set -g set-clipboard on
+      set -g allow-passthrough on
       bind r source-file ~/.config/tmux/tmux.conf \; display "Config reloaded"
 
       # Click on a session name in the status bar -> switch to that
@@ -49,7 +50,7 @@ in
           select-window -t=
         } {
           if -F "#{mouse_status_range}" {
-            run-shell "tmux switch-client -t '#{mouse_status_range}'"
+            run-shell "tmux switch-client -t #{q:mouse_status_range}"
           }
         }
       }
