@@ -2,6 +2,7 @@
 {
   homebrew = {
     enable = true;
+    onActivation.upgrade = true;
 
     casks = [
       "brave-origin"
@@ -9,6 +10,7 @@
       "obsidian"
       "proton-mail-bridge"
       "lunar-client"
+      "raycast"
     ];
   };
 }
