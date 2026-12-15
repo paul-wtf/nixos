@@ -57,6 +57,17 @@ let
       }];
     };
   };
+
+  # The Linux sandbox mounts a fresh rootfs without /nix, so a Nix-built agy
+  # fails `exec /proc/self/exe` unless /nix/store and profile links are allowed.
+  sandboxAllow = (pkgs.formats.json { }).generate "agy-sandbox-allow.json" [
+    "read_file(/nix/store)"
+    "read_file(/nix/var/nix/profiles)"
+    "read_file(/run/current-system/sw)"
+    "read_file(/etc/profiles/per-user/${config.home.username})"
+    "read_file(${config.home.homeDirectory}/.nix-profile)"
+    "read_file(${config.home.homeDirectory}/.local/state/nix/profiles)"
+  ];
 in
 {
   programs.antigravity-cli = {
@@ -91,6 +102,20 @@ in
       jqOperation = "$dynamic * $static";
       path = "${config.home.homeDirectory}/.gemini/config/hooks.json";
       staticSettings = hooks;
+      mode = "600";
+    }
+  );
+
+  # Union into permissions.allow instead of programs.antigravity-cli.permissions:
+  # the HM module replaces the whole array, which would wipe interactive grants.
+  home.activation.antigravitySandboxAllow = lib.hm.dag.entryAfter [ "antigravitySettings" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      jqOperation = "$dynamic | .permissions.allow = (((.permissions.allow // []) + $static) | unique)";
+      path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
+      staticSettings = sandboxAllow;
       mode = "600";
     }
   );
