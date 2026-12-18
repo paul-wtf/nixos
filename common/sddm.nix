@@ -28,6 +28,8 @@
   services.gnome.gcr-ssh-agent.enable = false;
 
   catppuccin = {
+    # Global toggle; without it the module ignores sddm.enable.
+    enable = true;
     flavor = "mocha";
     accent = "teal";
     sddm.enable = true;
