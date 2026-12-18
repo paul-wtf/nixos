@@ -1,5 +1,11 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
+  # home-manager defines fish aliases only for interactive shells, and `fish -i` would also run
+  # the interactive init (gpg updatestartuptty, prompt setup).
+  runAliases = pkgs.writeText "nvim-run-aliases.fish" (lib.concatLines
+    (lib.mapAttrsToList (name: cmd: "alias ${name} ${lib.escapeShellArg cmd}")
+      config.programs.fish.shellAliases));
+
   # $NVIM is only set when Claude runs in nvim's own terminal.
   followScript = pkgs.writeShellScript "claude-nvim-follow" ''
     [ -n "''${NVIM:-}" ] || exit 0
@@ -736,6 +742,18 @@ in
           return l
         end
 
+        -- An unfocused terminal window does not scroll with its output.
+        local function log_follow(l)
+          vim.api.nvim_buf_attach(l.buf, false, {
+            on_lines = function()
+              vim.schedule(function()
+                if not win_valid(l.win) or vim.api.nvim_get_current_win() == l.win then return end
+                vim.api.nvim_win_set_cursor(l.win, { vim.api.nvim_buf_line_count(l.buf), 0 })
+              end)
+            end,
+          })
+        end
+
         local log_ops = {}
 
         function log_ops.show(a)
@@ -752,15 +770,7 @@ in
               { "sh", "-c", 'exec tail -n +1 -F "$1" 2>/dev/null', "sh", a.path },
               { term = true })
           end)
-          -- An unfocused terminal window does not scroll with its output.
-          vim.api.nvim_buf_attach(l.buf, false, {
-            on_lines = function()
-              vim.schedule(function()
-                if not win_valid(l.win) or vim.api.nvim_get_current_win() == l.win then return end
-                vim.api.nvim_win_set_cursor(l.win, { vim.api.nvim_buf_line_count(l.buf), 0 })
-              end)
-            end,
-          })
+          log_follow(l)
         end
 
         -- Progress goes to the log of the command it runs in; without one, the messages
@@ -846,6 +856,50 @@ in
           end
         end, { desc = "Toggle Claude logs" })
         map("n", "<leader>ax", function() log_ops.close() end, { desc = "Close Claude logs" })
+
+        -- ── Run commands in the log pane (like Emacs' M-x compile) ──
+        local run_last
+
+        local function run(cmd)
+          run_last = cmd
+          local l = log_new(cmd, "run")
+          vim.api.nvim_win_call(l.win, function()
+            l.job = vim.fn.jobstart({ "${lib.getExe config.programs.fish.package}",
+                "-C", "source ${runAliases}", "-c", cmd }, {
+              term = true,
+              on_exit = function(_, code)
+                l.job = nil
+                l.finished, l.code = true, code
+                log_winbar(l)
+              end,
+            })
+          end)
+          log_follow(l)
+        end
+
+        local function run_again()
+          if run_last then run(run_last) else vim.notify("Nothing run yet", vim.log.levels.INFO) end
+        end
+
+        local function run_stop()
+          for i = #logs, 1, -1 do
+            if logs[i].kind == "run" and logs[i].job then
+              vim.fn.jobstop(logs[i].job)
+              return
+            end
+          end
+          vim.notify("No command running", vim.log.levels.INFO)
+        end
+
+        vim.api.nvim_create_user_command("Run", function(a) run(a.args) end,
+          { nargs = "+", complete = "shellcmdline", desc = "Run a shell command in the log pane" })
+        vim.api.nvim_create_user_command("RunAgain", run_again, { desc = "Rerun the last :Run" })
+        vim.api.nvim_create_user_command("RunStop", run_stop, { desc = "Stop the newest :Run" })
+
+        require("which-key").add({ { "<leader>m", group = "Run" } })
+        map("n", "<leader>mm", ":Run ", { desc = "Run command" })
+        map("n", "<leader>mr", run_again, { desc = "Rerun last command" })
+        map("n", "<leader>mx", run_stop, { desc = "Stop running command" })
       ''
     ];
   };
