@@ -1,5 +1,11 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
+  # home-manager defines fish aliases only for interactive shells, and `fish -i` would also run
+  # the interactive init (gpg updatestartuptty, prompt setup).
+  runAliases = pkgs.writeText "nvim-run-aliases.fish" (lib.concatLines
+    (lib.mapAttrsToList (name: cmd: "alias ${name} ${lib.escapeShellArg cmd}")
+      config.programs.fish.shellAliases));
+
   # $NVIM is only set when Claude runs in nvim's own terminal.
   followScript = pkgs.writeShellScript "claude-nvim-follow" ''
     [ -n "''${NVIM:-}" ] || exit 0
@@ -841,7 +847,8 @@ in
           run_last = cmd
           local l = log_new(cmd, "run")
           vim.api.nvim_win_call(l.win, function()
-            l.job = vim.fn.jobstart({ vim.o.shell, vim.o.shellcmdflag, cmd }, {
+            l.job = vim.fn.jobstart({ "${lib.getExe config.programs.fish.package}",
+                "-C", "source ${runAliases}", "-c", cmd }, {
               term = true,
               on_exit = function(_, code)
                 l.job = nil
