@@ -114,7 +114,8 @@ in
         inherit pkgs;
         format = "json";
         empty = "{}";
-        jqOperation = "$dynamic | .permissions.allow = (((.permissions.allow // []) + $static) | unique)";
+        # The merger runs jaq, which unlike jq does not create a missing .permissions on assignment.
+        jqOperation = "$dynamic | .permissions = ((.permissions // {}) | .allow = (((.allow // []) + $static) | unique))";
         path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
         staticSettings = sandboxAllow;
         mode = "600";
