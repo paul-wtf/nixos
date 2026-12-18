@@ -460,6 +460,23 @@ in
             end, opts("Toggle inlay hints"))
           end,
         })
+        -- Nvim keeps a language server running after its last buffer is gone, and every
+        -- removed agent worktree leaves buffers (and its own gopls) behind.
+        local function prune_removed_dirs()
+          local touched = {}
+          for _, b in ipairs(vim.api.nvim_list_bufs()) do
+            local name = vim.api.nvim_buf_get_name(b)
+            if vim.bo[b].buftype == "" and name ~= "" and not vim.bo[b].modified
+              and #vim.fn.win_findbuf(b) == 0 and not vim.uv.fs_stat(vim.fs.dirname(name)) then
+              for _, c in ipairs(vim.lsp.get_clients({ bufnr = b })) do touched[c.id] = c end
+              pcall(vim.api.nvim_buf_delete, b, {})
+            end
+          end
+          for _, c in pairs(touched) do
+            if next(c.attached_buffers) == nil then c:stop() end
+          end
+        end
+        vim.uv.new_timer():start(30000, 30000, vim.schedule_wrap(prune_removed_dirs))
 
         -- ── Completion ──────────────────────────────────────────
         require("blink.cmp").setup({
