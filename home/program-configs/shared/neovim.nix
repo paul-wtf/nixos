@@ -6,6 +6,20 @@ let
     (lib.mapAttrsToList (name: cmd: "alias ${name} ${lib.escapeShellArg cmd}")
       config.programs.fish.shellAliases));
 
+  # :Run gives its command a terminal, and with one sudo asks in the log pane instead of
+  # using the askpass helper from /etc/sudo.conf; -A forces the helper.
+  runSudo = pkgs.writeShellScriptBin "sudo" ''
+    self=''${0%/*}
+    rest=
+    IFS=: read -ra dirs <<< "$PATH"
+    for d in "''${dirs[@]}"; do [[ $d == "$self" ]] || rest+=''${rest:+:}$d; done
+    real=$(PATH=$rest command -v sudo) || { echo "sudo: command not found" >&2; exit 127; }
+    if ${lib.getExe pkgs.gnugrep} -qs '^Path askpass' /etc/sudo.conf; then
+      exec "$real" -A "$@"
+    fi
+    exec "$real" "$@"
+  '';
+
   # $NVIM is only set when Claude runs in nvim's own terminal.
   followScript = pkgs.writeShellScript "claude-nvim-follow" ''
     [ -n "''${NVIM:-}" ] || exit 0
@@ -867,6 +881,7 @@ in
             l.job = vim.fn.jobstart({ "${lib.getExe config.programs.fish.package}",
                 "-C", "source ${runAliases}", "-c", cmd }, {
               term = true,
+              env = { PATH = "${runSudo}/bin:" .. vim.env.PATH },
               on_exit = function(_, code)
                 l.job = nil
                 l.finished, l.code = true, code
