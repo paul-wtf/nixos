@@ -19,7 +19,7 @@ let
       for f in main.py src/backend/DeckManagement/DeckManager.py; do
         substituteInPlace "$f" \
           --replace-fail "from StreamDeck.DeviceManager import DeviceManager" \
-            $'from StreamDeck.DeviceManager import DeviceManager\nfrom StreamDeck.ProductIDs import USBVendorIDs, USBProductIDs' \
+            "from StreamDeck.DeviceManager import DeviceManager; from StreamDeck.ProductIDs import USBVendorIDs, USBProductIDs" \
           --replace-fail "DeviceManager.USB_VID_" "USBVendorIDs.USB_VID_" \
           --replace-fail "DeviceManager.USB_PID_" "USBProductIDs.USB_PID_"
       done
