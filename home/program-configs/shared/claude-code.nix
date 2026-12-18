@@ -11,7 +11,8 @@ let
   };
 in
 {
-  home.packages = [ codegraph ];
+  # The gopls-lsp plugin starts a bare `gopls` from PATH.
+  home.packages = [ codegraph pkgs.gopls ];
 
   programs.mcp = {
     enable = true;
@@ -87,6 +88,7 @@ in
         "superpowers@claude-plugins-official"     = true;
         "frontend-design@claude-plugins-official" = true;
         "code-review@claude-plugins-official"     = true;
+        "gopls-lsp@claude-plugins-official"       = true;
       };
     };
 
