@@ -56,6 +56,7 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(screenshot))
 hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd("screenshot edit"))
 hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("screenshot ocr"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("clip-pick"))
+hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("qs ipc call awake toggle"))
 
 -- Pinning only applies to floating windows, so a tiled one is floated first.
 hl.bind(mainMod .. " + SHIFT + P", function()
