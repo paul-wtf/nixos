@@ -41,8 +41,9 @@ in
         # gets all of it: a workspace rule beats general.gaps_*, so the runtime
         # `hyprctl eval` of a theme switch cannot put the gaps back.
         { workspace = "2"; monitor = "DP-3"; gaps_in = 0; gaps_out = 0; no_rounding = true; }
-        { workspace = "3"; monitor = "DP-2"; gaps_in = 10; gaps_out = 10; }
-        { workspace = "4"; monitor = "DP-2"; gaps_in = 10; gaps_out = 10; }
+        # gaps_in pads every window edge, so two neighbours sit 2 × gaps_in apart.
+        { workspace = "3"; monitor = "DP-2"; gaps_in = 5; gaps_out = 10; }
+        { workspace = "4"; monitor = "DP-2"; gaps_in = 5; gaps_out = 10; }
       ];
 
       window_rule = [
