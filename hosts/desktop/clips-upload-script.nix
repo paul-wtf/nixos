@@ -38,9 +38,11 @@ writeShellApplication {
       if [ "$queued" -gt 0 ]; then
         st=uploading
       fi
-      printf '{"state":"%s","queued":%d,"failed":%s,"failedAt":%d,"savedAt":%d}\n' \
-        "$st" "$queued" "$failed" "$failed_at" "$saved_at" > "$status_file.tmp"
-      mv -f -- "$status_file.tmp" "$status_file"
+      {
+        printf '{"state":"%s","queued":%d,"failed":%s,"failedAt":%d,"savedAt":%d}\n' \
+          "$st" "$queued" "$failed" "$failed_at" "$saved_at" > "$status_file.tmp" &&
+          mv -f -- "$status_file.tmp" "$status_file"
+      } 2>/dev/null || true
     }
 
     upload_failed() {
@@ -116,9 +118,10 @@ writeShellApplication {
         folder=$dir
       fi
       settle "$file" || return 0
-      local now
+      local now mtime
+      mtime=$(stat -c %Y -- "$file") || return 0
       now=$(date +%s)
-      if [ $((now - $(stat -c %Y -- "$file"))) -lt 120 ]; then
+      if [ $((now - mtime)) -lt 120 ]; then
         saved_at=$now
         write_status
       fi
