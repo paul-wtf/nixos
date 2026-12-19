@@ -17,5 +17,7 @@ let
     '';
 in
 {
+  home.packages = [ pkgs.libsecret ];
+
   xdg.configFile."quickshell".source = "${config}/.config/quickshell";
 }
