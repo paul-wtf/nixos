@@ -4,7 +4,7 @@ let
   # Claude Code sessions (their Bash tool runs without a TTY). Without a
   # TTY, sudo automatically falls back to the askpass helper registered in
   # /etc/sudo.conf; interactively, `sudo -A` forces the dialog. $1 is the
-  # sudo prompt. NixOS counterpart (zenity): common/sudo.nix.
+  # sudo prompt. NixOS counterpart (rofi): common/sudo.nix.
   # Deliberately plain `display dialog` without "tell System Events" — that
   # way no TCC automation approval is needed for the calling terminal.
   askpass = pkgs.writeShellScript "sudo-askpass" ''
