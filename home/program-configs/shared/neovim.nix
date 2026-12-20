@@ -42,7 +42,7 @@ let
         cat >&2 <<'EOF'
       usage: nvim-log run [-n lines] [title] -- command [args...]
              nvim-log pipe [title]
-             nvim-log show file [title]
+             nvim-log show [--replace old-file] file [title]
              nvim-log progress current total [message]
              nvim-log finish file [code|failed]
              nvim-log close
@@ -60,7 +60,11 @@ let
       new_log() {
         local dir slug
         dir="''${XDG_STATE_HOME:-$HOME/.local/state}/nvim-log"
-        mkdir -p "$dir"
+        # Inside a read-only terminal sandbox $XDG_STATE_HOME is not writable.
+        if ! mkdir -p "$dir" 2> /dev/null || [ ! -w "$dir" ]; then
+          dir="''${TMPDIR:-/tmp}/nvim-log-$(id -u)"
+          mkdir -p "$dir"
+        fi
         find "$dir" -name '*.log' -mtime +7 -delete 2> /dev/null || true
         slug=$(printf '%s' "$1" | tr -cs 'A-Za-z0-9._-' '-' | cut -c1-40)
         log_file=$(realpath -m "$dir/$(date +%Y%m%d-%H%M%S)-$$-$slug.log")
@@ -74,7 +78,7 @@ let
         local pid=$$ out stat
         while [ "$pid" -gt 1 ]; do
           out=$(readlink "/proc/$pid/fd/1" 2> /dev/null) || out=""
-          case $out in */tasks/*.output|*/nvim-log/*.log) printf '%s' "$out"; return ;; esac
+          case $out in */tasks/*.output|*/tasks/task-*.log|*/nvim-log/*.log) printf '%s' "$out"; return ;; esac
           stat=$(cat "/proc/$pid/stat" 2> /dev/null) || return 0
           read -r _ pid _ <<< "''${stat##*) }"
         done
@@ -119,8 +123,15 @@ let
           call finish --arg path "$log_file"
           ;;
         show)
+          replace=""
+          if [ "''${1:-}" = "--replace" ]; then replace=''${2:-}; shift 2 || usage; fi
           [ $# -ge 1 ] || usage
-          call show --arg path "$(realpath -m "$1")" --arg title "''${2:-$(basename "$1")}"
+          if [ -n "$replace" ]; then
+            call show --arg path "$(realpath -m "$1")" --arg title "''${2:-$(basename "$1")}" \
+              --arg replace "$(realpath -m "$replace")"
+          else
+            call show --arg path "$(realpath -m "$1")" --arg title "''${2:-$(basename "$1")}"
+          fi
           ;;
         progress)
           [ $# -ge 2 ] || usage
@@ -777,8 +788,24 @@ in
             log_layout()
             return
           end
-          l = log_new(a.title, "file")
-          l.path = a.path
+          local prev = a.replace and log_find(a.replace)
+          if prev then
+            if prev.job then pcall(vim.fn.jobstop, prev.job) end
+            local old_buf = prev.buf
+            prev.buf = vim.api.nvim_create_buf(false, true)
+            prev.path = a.path
+            prev.title = a.title
+            prev.finished, prev.code, prev.failed = nil, nil, nil
+            if win_valid(prev.win) then vim.api.nvim_win_set_buf(prev.win, prev.buf) end
+            if vim.api.nvim_buf_is_valid(old_buf) then
+              vim.api.nvim_buf_delete(old_buf, { force = true })
+            end
+            log_layout()
+            l = prev
+          else
+            l = log_new(a.title, "file")
+            l.path = a.path
+          end
           vim.api.nvim_win_call(l.win, function()
             l.job = vim.fn.jobstart(
               { "sh", "-c", 'exec tail -n +1 -F "$1" 2>/dev/null', "sh", a.path },
