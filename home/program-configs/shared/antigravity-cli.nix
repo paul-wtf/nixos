@@ -276,6 +276,15 @@ in
     mutableSettings = true;
     enableMcpIntegration = true;
 
+    settings = {
+      model = "Orchestrator (Neon)";
+      orchestrator = {
+        planner = "claude-opus-5-5-medium";
+        executor = "gemini-4-neon-medium";
+      };
+      usageIndicators = [ "quota" "reset" ];
+    };
+
     skills.humanizer = "${humanizer}";
 
     mcpServers = {
