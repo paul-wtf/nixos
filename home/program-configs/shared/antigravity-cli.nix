@@ -257,16 +257,19 @@ let
     };
   };
 
-  # The Linux sandbox mounts a fresh rootfs without /nix, so a Nix-built agy
-  # fails `exec /proc/self/exe` unless /nix/store and profile links are allowed.
-  sandboxAllow = (pkgs.formats.json { }).generate "agy-sandbox-allow.json" [
-    "read_file(/nix/store)"
-    "read_file(/nix/var/nix/profiles)"
-    "read_file(/run/current-system/sw)"
-    "read_file(/etc/profiles/per-user/${config.home.username})"
-    "read_file(${config.home.homeDirectory}/.nix-profile)"
-    "read_file(${config.home.homeDirectory}/.local/state/nix/profiles)"
-  ];
+  permissionAllow = (pkgs.formats.json { }).generate "agy-permission-allow.json" (
+    [ "mcp(*)" ]
+    # The Linux sandbox mounts a fresh rootfs without /nix, so a Nix-built agy
+    # fails `exec /proc/self/exe` unless /nix/store and profile links are allowed.
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      "read_file(/nix/store)"
+      "read_file(/nix/var/nix/profiles)"
+      "read_file(/run/current-system/sw)"
+      "read_file(/etc/profiles/per-user/${config.home.username})"
+      "read_file(${config.home.homeDirectory}/.nix-profile)"
+      "read_file(${config.home.homeDirectory}/.local/state/nix/profiles)"
+    ]
+  );
 in
 {
   programs.antigravity-cli = {
@@ -307,19 +310,17 @@ in
 
   # Union into permissions.allow instead of programs.antigravity-cli.permissions:
   # the HM module replaces the whole array, which would wipe interactive grants.
-  home.activation.antigravitySandboxAllow = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (
-    lib.hm.dag.entryAfter [ "antigravitySettings" ] (
-      lib.hm.generators.mkImpureConfigMerger {
-        inherit pkgs;
-        format = "json";
-        empty = "{}";
-        # The merger runs jaq, which unlike jq does not create a missing .permissions on assignment.
-        jqOperation = "$dynamic | .permissions = ((.permissions // {}) | .allow = (((.allow // []) + $static) | unique))";
-        path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
-        staticSettings = sandboxAllow;
-        mode = "600";
-      }
-    )
+  home.activation.antigravityPermissionAllow = lib.hm.dag.entryAfter [ "antigravitySettings" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      # The merger runs jaq, which unlike jq does not create a missing .permissions on assignment.
+      jqOperation = "$dynamic | .permissions = ((.permissions // {}) | .allow = (((.allow // []) + $static) | unique))";
+      path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
+      staticSettings = permissionAllow;
+      mode = "600";
+    }
   );
 
   programs.claude-code.skills.gemini-review = ./gemini-review-skill.md;
