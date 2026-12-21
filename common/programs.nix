@@ -78,7 +78,6 @@ in
     wl-clipboard
     kind
     kubernetes-helm
-    goland
   ];
 
   programs.vim = {
