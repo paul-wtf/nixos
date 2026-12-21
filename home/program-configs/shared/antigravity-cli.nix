@@ -1,6 +1,16 @@
 { config, lib, pkgs, humanizer, llm-agents, ... }:
 let
-  agy = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
+  agyUnwrapped = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
+  sudoAskpass = import ./sudo-askpass-wrapper.nix { inherit lib pkgs; };
+  agy = pkgs.symlinkJoin {
+    pname = "antigravity-cli";
+    inherit (agyUnwrapped) version meta;
+    paths = [ agyUnwrapped ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/agy --prefix PATH : ${sudoAskpass}/bin
+    '';
+  };
   jq = lib.getExe pkgs.jq;
 
   geminiReview = pkgs.writeShellApplication {
