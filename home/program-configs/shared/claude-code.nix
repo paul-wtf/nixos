@@ -1,4 +1,4 @@
-{ config, lib, pkgs, humanizer, ... }:
+{ config, lib, pkgs, humanizer, llm-agents, ... }:
 let
   # DO_NOT_TRACK switches off both telemetry and the daily GitHub update check;
   # updates come through nixpkgs.
@@ -39,6 +39,8 @@ in
   # settings HERE, not at runtime via /config (that would not persist).
   programs.claude-code = {
     enable = true;
+    # nixos-unstable trails Claude Code releases by days; new models need the new release.
+    package = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
     enableMcpIntegration = true;
 
     settings = {
@@ -49,7 +51,7 @@ in
       # In the user settings file a top-level effortLevel only reaches models up
       # to claude-opus-5 / claude-fable-5-1; newer ones read modelSettings.
       effortLevel = "high";
-      modelSettings = lib.genAttrs [ "claude-opus-5-5" "claude-sonnet-5-5" ]
+      modelSettings = lib.genAttrs [ "claude-opus-5-5" "claude-sonnet-5-5" "claude-opus-5-6" "claude-sonnet-5-6" ]
         (_: { effortLevel = "high"; });
       # ── tmux ─────────────────────────────────────────────────────────
       # Agent teams run in tmux split-pane mode: every teammate gets a
