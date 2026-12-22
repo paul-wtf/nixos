@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   # Extends the shared Catppuccin base with Linux-specific theming.
   catppuccin = {
@@ -26,6 +26,8 @@
       name = "kvantum";
       package = pkgs.kdePackages.qtstyleplugin-kvantum;
     };
+    # qt6ct does not fall back to the GTK icon theme.
+    qt6ctSettings.Appearance.icon_theme = config.gtk.iconTheme.name;
   };
 
   # GTK widget theme (window colors/buttons).
