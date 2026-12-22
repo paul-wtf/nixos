@@ -1,5 +1,37 @@
 {
   "nodes": {
+    "ai-studio-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796300330,
+        "narHash": "sha256-Rsefle/nI89vtm6Gck0Lp2/7QrVeCs0R5UVaG3woBac=",
+        "owner": "scrolltide",
+        "repo": "ai-studio-skill",
+        "rev": "c8f31ea93ee21ffc1531f7acdcc9a76d9775f062",
+        "type": "github"
+      },
+      "original": {
+        "owner": "scrolltide",
+        "repo": "ai-studio-skill",
+        "type": "github"
+      }
+    },
+    "antialgorithm": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797920956,
+        "narHash": "sha256-KT0j6ZgNPJta93BrPWCQoTS2qPoaU/5/S7G1PLYpa4o=",
+        "owner": "mankidev",
+        "repo": "antialgorithm",
+        "rev": "8d6d6c03f91586c05cb132b20ac3bfc921840590",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mankidev",
+        "repo": "antialgorithm",
+        "type": "github"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": [
@@ -283,6 +315,8 @@
     },
     "root": {
       "inputs": {
+        "ai-studio-skill": "ai-studio-skill",
+        "antialgorithm": "antialgorithm",
         "catppuccin": "catppuccin",
         "disko": "disko",
         "dotfiles": "dotfiles",
@@ -294,6 +328,7 @@
         "nixpkgs": "nixpkgs_2",
         "rodecaster-volume-bridge": "rodecaster-volume-bridge",
         "streamcontroller-tidal": "streamcontroller-tidal",
+        "taste-skill": "taste-skill",
         "tidaluna": "tidaluna"
       }
     },
@@ -325,6 +360,22 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "taste-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797546598,
+        "narHash": "sha256-57mwXvhNZtQWv2YDXKFnHtN3r2isVmSQCaDmYkuzb5M=",
+        "owner": "Leonxlnx",
+        "repo": "taste-skill",
+        "rev": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Leonxlnx",
+        "repo": "taste-skill",
         "type": "github"
       }
     },

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Updates every flake input, then every package pinned outside the flake (hosts/*/*-update.sh).
+# Updates every flake input, then every package pinned outside the flake (hosts/*/*-update.sh, home/program-configs/*/*-update.sh).
 set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 nix --extra-experimental-features 'nix-command flakes' flake update
 shopt -s nullglob
 failed=()
-for script in hosts/*/*-update.sh; do
+for script in hosts/*/*-update.sh home/program-configs/*/*-update.sh; do
   [[ -x $script ]] || continue
   if ! "$script"; then
     echo "update.sh: $script failed" >&2

@@ -14,7 +14,7 @@ NixOS, nix-darwin, and standalone Home Manager configurations.
 
 `./rebuild.sh` builds and activates the configuration for the current machine through `nh`. Extra arguments are passed to `nh`, e.g. `./rebuild.sh --dry` or `./rebuild.sh -u`.
 
-`./update.sh` updates all flake inputs and the packages pinned outside the flake (`hosts/*/*-update.sh`).
+`./update.sh` updates all flake inputs and the packages pinned outside the flake (`hosts/*/*-update.sh`, `home/program-configs/*/*-update.sh`).
 
 ## Bootstrap notes
 

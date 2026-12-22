@@ -1,4 +1,4 @@
-{ config, lib, pkgs, humanizer, llm-agents, ... }:
+{ config, lib, pkgs, humanizer, claudeSkills, llm-agents, ... }:
 let
   # DO_NOT_TRACK switches off both telemetry and the daily GitHub update check;
   # updates come through nixpkgs.
@@ -9,6 +9,27 @@ let
     postBuild = "wrapProgram $out/bin/codegraph --set DO_NOT_TRACK 1";
     meta.mainProgram = "codegraph";
   };
+
+  # check.py needs numpy, Pillow and rsvg-convert, which the system python3 does not have.
+  antialgorithm = pkgs.runCommand "antialgorithm-skill" { } ''
+    cp -r ${claudeSkills.antialgorithm} $out
+    chmod -R u+w $out
+    mv $out/scripts/check.py $out/scripts/check_main.py
+    cat > $out/scripts/check.py <<EOF
+    import os, sys
+    os.environ["PATH"] = "${lib.makeBinPath [ pkgs.librsvg ]}" + os.pathsep + os.environ.get("PATH", "")
+    python = "${pkgs.python3.withPackages (ps: with ps; [ numpy pillow ])}/bin/python3"
+    os.execv(python, [python, "$out/scripts/check_main.py", *sys.argv[1:]])
+    EOF
+  '';
+
+  # Same entry point fix as in visualize-skill.
+  tasteSkill = pkgs.runCommand "taste-skill" { } ''
+    cp -r ${claudeSkills.taste-skill}/skills/taste-skill $out
+    chmod -R u+w $out
+    grep -rlZ --include='*.mjs' 'process\.argv\[1\]' $out | xargs -0 sed -i -E \
+      '/import\.meta\.url|SELF/s/process\.argv\[1\]/(import.meta.main ? import.meta.filename : "")/g'
+  '';
 
   # usage: claude-background-alarm <seconds> [<seconds without output>]
   # Runs next to a background command or subagent and exits 2, which wakes the agent,
@@ -77,8 +98,8 @@ let
   '';
 in
 {
-  # The gopls-lsp plugin starts a bare `gopls` from PATH.
-  home.packages = [ codegraph pkgs.gopls ];
+  # The gopls-lsp plugin starts a bare `gopls` from PATH, the skills `node` and `python3`.
+  home.packages = [ codegraph pkgs.gopls pkgs.nodejs pkgs.python3 ];
 
   programs.mcp = {
     enable = true;
@@ -99,6 +120,13 @@ in
       done
     done
   '';
+
+  # Linked as whole directories: programs.claude-code.skills links every file on its
+  # own, which would be thousands of links for these two.
+  home.file = {
+    ".claude/skills/design-taste-frontend".source = tasteSkill;
+    ".claude/skills/visualize".source = pkgs.callPackage ./visualize-skill { };
+  };
 
   # Claude Code declaratively via the home-manager module. It writes
   # ~/.claude/settings.json as a (read-only) Nix-store symlink — so change
@@ -186,7 +214,12 @@ in
       }];
     };
 
-    skills.humanizer = "${humanizer}";
+    skills = {
+      humanizer = "${humanizer}";
+      antialgorithm = "${antialgorithm}";
+      scrolltide-ai-studio = "${claudeSkills.ai-studio-skill}/skills/scrolltide-ai-studio";
+      taste-copywriting = "${claudeSkills.taste-skill}/skills/taste-copywriting";
+    };
 
     # Overrides programs.mcp.servers.codegraph to keep Claude's alwaysLoad flag.
     mcpServers.codegraph = {

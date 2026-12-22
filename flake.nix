@@ -42,13 +42,26 @@
       url = "github:blader/humanizer";
       flake = false;
     };
+    antialgorithm = {
+      url = "github:mankidev/antialgorithm";
+      flake = false;
+    };
+    ai-studio-skill = {
+      url = "github:scrolltide/ai-studio-skill";
+      flake = false;
+    };
+    taste-skill = {
+      url = "github:Leonxlnx/taste-skill";
+      flake = false;
+    };
     # No nixpkgs follows: the binary cache only serves builds against the
     # flake's own pinned nixpkgs.
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
-  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, tidaluna, nixcord, catppuccin, humanizer, llm-agents, ... }:
+  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, tidaluna, nixcord, catppuccin, humanizer, antialgorithm, ai-studio-skill, taste-skill, llm-agents, ... }:
   let
+    claudeSkills = { inherit antialgorithm ai-studio-skill taste-skill; };
     hmDefaults = {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
@@ -64,7 +77,7 @@
         home-manager.nixosModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer llm-agents; };
+          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin humanizer claudeSkills llm-agents; };
           home-manager.users.paul = import ./home/home-linux.nix;
         }
       ];
@@ -76,7 +89,7 @@
         home-manager.darwinModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit catppuccin humanizer nixcord llm-agents; };
+          home-manager.extraSpecialArgs = { inherit catppuccin humanizer claudeSkills nixcord llm-agents; };
           home-manager.users.paulweber = import ./home/home-darwin.nix;
         }
       ];
@@ -93,7 +106,7 @@
 
     homeConfigurations."paul@devpod" = home-manager.lib.homeManagerConfiguration {
       pkgs = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };
-      extraSpecialArgs = { inherit catppuccin humanizer llm-agents; };
+      extraSpecialArgs = { inherit catppuccin humanizer claudeSkills llm-agents; };
       modules = [ ./home/home-devpod.nix ];
     };
 
