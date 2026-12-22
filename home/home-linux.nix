@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, pkgs, ... }:
 {
   imports = [
     ./home-shared.nix
@@ -15,4 +15,7 @@
 
   home.username = "paul";
   home.homeDirectory = "/home/paul";
+
+  # The design skills check their pages in a headless Chromium and only look in FHS paths.
+  programs.claude-code.settings.env.CHROME_PATH = lib.getExe pkgs.chromium;
 }
