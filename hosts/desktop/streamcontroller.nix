@@ -15,7 +15,27 @@ let
   streamcontroller = pkgs.streamcontroller.overrideAttrs (old: {
     buildInputs = old.buildInputs ++ [ pkgs.python3Packages.websockets ];
 
+    patches = (old.patches or [ ]) ++ [
+      # Re-registers the tray icon when the bar restarts. Part of 1.5.0-beta.16;
+      # the rest of the commit does not apply to beta.14.
+      (pkgs.fetchpatch {
+        name = "tray-icon-reregister.patch";
+        url = "https://github.com/StreamController/StreamController/commit/a168293952b78d20e7db0034077a2df974730034.patch";
+        includes = [ "src/backend/trayicon.py" ];
+        hash = "sha256-0obOI4b+ZhLckjhd0dHihiUoDmHpqtTJ58uWa3Q46wY=";
+      })
+    ];
+
+    # The app writes its own XDG autostart entry on every launch, which would
+    # start a second instance next to the systemd unit below. Its autostart
+    # setting is no way out: outside Flatpak, switching it off can write the
+    # entry again when the portal request fails.
     postPatch = (old.postPatch or "") + ''
+      substituteInPlace autostart.py \
+        --replace-fail "def setup_autostart(enable: bool = True):" \
+          "def setup_autostart(enable: bool = True):
+          return setup_autostart_desktop_entry(False)"
+
       for f in main.py src/backend/DeckManagement/DeckManager.py; do
         substituteInPlace "$f" \
           --replace-fail "from StreamDeck.DeviceManager import DeviceManager" \
