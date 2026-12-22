@@ -9,6 +9,42 @@ let
     postBuild = "wrapProgram $out/bin/codegraph --set DO_NOT_TRACK 1";
     meta.mainProgram = "codegraph";
   };
+
+  # usage: claude-background-alarm <seconds> [<seconds without output>]
+  # Runs next to a background command and exits 2, which wakes the agent, if the
+  # command is still running after that time. A command that hangs never reports back.
+  backgroundAlarm = pkgs.writeShellScript "claude-background-alarm" ''
+    PATH=${lib.makeBinPath (with pkgs; [ coreutils findutils jq ])}:$PATH
+    input=$(cat)
+    task=$(jq -r '.tool_response.backgroundTaskId // empty' <<< "$input")
+    out=$(jq -r '.tool_response.backgroundOutputPath // empty' <<< "$input")
+    [ -n "$task" ] && [ -e "$out" ] || exit 0
+    out=$(realpath "$out")
+    # `sleep 600; echo ...` is an alarm the agent set itself.
+    jq -e '.tool_input.command | test("^sleep [0-9]+[smh]?\\s*(;|&&)\\s*echo [^;&|\n]*$")' <<< "$input" > /dev/null && exit 0
+
+    running() {
+      if [ -d /proc/self/fd ]; then
+        [ -n "$(find /proc/[0-9]*/fd/1 -maxdepth 0 -lname "$out" -print -quit 2> /dev/null)" ]
+      else
+        /usr/sbin/lsof -t -a -d 1 -- "$out" > /dev/null 2>&1
+      fi
+    }
+
+    while running; do
+      quiet=$(($(date +%s) - $(stat -c %Y "$out")))
+      if [ "$SECONDS" -ge "$1" ] || [ "$quiet" -ge "''${2:-$1}" ]; then
+        cat >&2 <<EOF
+    Background command $task is still running after $((SECONDS / 60)) min, last output $((quiet / 60)) min ago: $(jq -r '.tool_input.description // .tool_input.command' <<< "$input")
+    Check now whether it makes progress: read $out, look at the CPU use and children of the process, and whether it waits for input, a lock or the network.
+    Leave it running if it moves on. If it hangs, stop it and find the cause, unless it is in the middle of a rebuild, migration or deploy: then ask the user.
+    EOF
+        exit 2
+      fi
+      sleep 10
+    done
+    exit 0
+  '';
 in
 {
   # The gopls-lsp plugin starts a bare `gopls` from PATH.
@@ -92,6 +128,21 @@ in
         "code-review@claude-plugins-official"     = true;
         "gopls-lsp@claude-plugins-official"       = true;
       };
+
+      # A hook can wake the agent only once, by exiting, so each alarm is its own entry.
+      hooks.PostToolUse = [{
+        matcher = "Bash";
+        hooks = map ({ after, args }: {
+          type = "command";
+          command = "${backgroundAlarm} ${args}";
+          asyncRewake = true;
+          timeout = after + 60;
+        }) [
+          { after = 600; args = "600 300"; }
+          { after = 1800; args = "1800"; }
+          { after = 3600; args = "3600"; }
+        ];
+      }];
     };
 
     skills.humanizer = "${humanizer}";
