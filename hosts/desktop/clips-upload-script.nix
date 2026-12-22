@@ -81,13 +81,16 @@ writeShellApplication {
       if [ -n "$folder" ]; then
         args+=(--form-string "folder=$folder")
       fi
-      local base
+      local base form_name
       base=$(basename -- "$file")
+      # curl ends an unquoted filename at "," or ";".
+      form_name=''${base//\\/\\\\}
+      form_name=''${form_name//\"/\\\"}
       for attempt in 1 2 3 4 5; do
         code=$(curl -sS --connect-timeout 15 --speed-limit 10240 --speed-time 60 \
           -K <(printf 'header = "Authorization: Bearer %s"\n' "$(< "$token_file")") \
           -o "$resp" -w '%{http_code}' \
-          --form "file=@-;filename=$base;type=video/mp4" "''${args[@]}" "$url" \
+          --form "file=@-;filename=\"$form_name\";type=video/mp4" "''${args[@]}" "$url" \
           < "$file") || code=000
         case $code in
           201 | 409)
