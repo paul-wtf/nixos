@@ -1,4 +1,4 @@
-{ pkgs, tidaluna, llm-agents, ... }:
+{ pkgs, tidaluna, oxytide, llm-agents, ... }:
 let
   # tidal-hifi (TidaLuna) wrapped to pin Electron's safeStorage to
   # gnome-libsecret. Otherwise 'auto' picks a backend inconsistently under
@@ -42,6 +42,8 @@ let
   };
 in
 {
+  imports = [ oxytide.nixosModules.default ];
+
   nixpkgs.config.allowUnfree = true;
   # CLI tools that have a home-manager module enabled in home/program-configs/
   # (tmux, kitty, fastfetch, hyfetch, ripgrep, eza, bat) live there as the
@@ -78,7 +80,12 @@ in
     wl-clipboard
     kind
     kubernetes-helm
+    # Oxytide calls pactl and notify-send from PATH.
+    pulseaudio
+    libnotify
   ];
+
+  programs.oxytide.enable = true;
 
   programs.vim = {
     enable = true;
