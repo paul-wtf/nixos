@@ -29,6 +29,16 @@
     ]
   '';
 
+  # Oxytide plays through PipeWire's ALSA plugin, which pulse.rules do not reach.
+  xdg.configFile."pipewire/client.conf.d/50-oxytide-target.conf".text = ''
+    alsa.rules = [
+      {
+        matches = [ { application.process.binary = "oxytide" } ]
+        actions = { update-props = { target.object = "sink_music_combined" } }
+      }
+    ]
+  '';
+
   xdg.configFile."pipewire/pipewire-pulse.conf.d/40-resample-quality.conf".text = ''
     stream.properties = { resample.quality = 10 }
   '';

@@ -49,7 +49,7 @@ in
       window_rule = [
         # The XENEON EDGE (workspace 2) shows the Quickshell dashboard instead.
         { name = "discord-position"; match = { class = "^(discord|com[.]discord[.]libdiscord)$"; }; workspace = "3"; }
-        { name = "tidal-position"; match = { class = "^tidal-hifi$"; }; workspace = "4"; }
+        { name = "tidal-position"; match = { class = "^(tidal-hifi|oxytide)$"; }; workspace = "4"; }
         { name = "steam-bigpicture"; match = { class = "^steam$"; title = "^Steam Big Picture Mode$"; }; monitor = "HDMI-A-1"; fullscreen = true; }
         { name = "steam-friends-float"; match = { class = "^steam$"; title = "^Friends List$"; }; float = true; size = "420 720"; }
       ];

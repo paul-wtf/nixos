@@ -1,4 +1,4 @@
-{ pkgs, tidaluna, ... }:
+{ pkgs, tidaluna, oxytide, ... }:
 {
   imports = [ ./yabai.nix ./codesign.nix ./homebrew.nix ./sudo-askpass.nix ];
 
@@ -21,7 +21,10 @@
 
   # Official TIDAL.app (aarch64-darwin, unfree) with injected TidaLuna directly
   # from the flake's own nixpkgs pin.
-  environment.systemPackages = [ tidaluna.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+  environment.systemPackages = [
+    tidaluna.packages.${pkgs.stdenv.hostPlatform.system}.default
+    oxytide.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
 
   # Touch ID for sudo, including inside tmux/screen via pam_reattach.
   security.pam.services.sudo_local = {
