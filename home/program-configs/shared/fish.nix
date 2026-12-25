@@ -17,6 +17,7 @@
     shellAliases = {
       ls = "eza -la --group-directories-first --icons auto";
       cat = "bat";
+      devpod = "kubectl exec -n devpod pods/devpod-7db4654bc5-xr6q8 -it -- tmux attach";
     };
     functions.claude = ''
       if set -q TMUX
