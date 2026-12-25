@@ -293,8 +293,8 @@ in
       model = "Orchestrator (Neon)";
       # agy expects display labels here; CLI slugs silently fall back to the default planner.
       orchestrator = {
-        planner = "Claude Opus 5.5 (Medium)";
-        executor = "Gemini Neon (Medium)";
+        planner = "Gemini Carbon (High)";
+        executor = "Gemini Neon (High)";
       };
       usageIndicators = [ "quota" "reset" ];
     };
