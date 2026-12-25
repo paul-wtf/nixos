@@ -145,7 +145,7 @@ in
       # In the user settings file a top-level effortLevel only reaches models up
       # to claude-opus-5 / claude-fable-5-1; newer ones read modelSettings.
       effortLevel = "high";
-      modelSettings = lib.genAttrs [ "claude-opus-5-5" "claude-sonnet-5-5" "claude-opus-5-6" "claude-sonnet-5-6" ]
+      modelSettings = lib.genAttrs [ "claude-opus-5-5" "claude-sonnet-5-5" "claude-opus-5-6" "claude-sonnet-5-6" "claude-fable-5-2" ]
         (_: { effortLevel = "high"; });
       # ── tmux ─────────────────────────────────────────────────────────
       # Agent teams run in tmux split-pane mode: every teammate gets a
