@@ -31,5 +31,8 @@
   };
   programs.xfconf.enable = true;    # Persist Thunar settings
   services.gvfs.enable = true;      # Trash, mounting, network (smb/ftp), MTP
+  # Activation starts gvfsd without XDG_RUNTIME_DIR; its FUSE helper then mounts
+  # on ~/.gvfs and can crash there, and a dead mount makes listing $HOME fail.
+  systemd.services.home-manager-paul.environment.GVFS_DISABLE_FUSE = "1";
   services.tumbler.enable = true;   # Thumbnails (images/PDF/video)
 }
