@@ -143,6 +143,20 @@ in
         /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u ${config.system.primaryUser})/org.nixos.skhd" || true
         ;;
     esac
+
+    # Without this boot-arg yabai refuses to load the Scripting Addition, while
+    # `yabai -m space --focus` still exits 0 and does nothing.
+    bootArgs=$(/usr/sbin/nvram boot-args 2>/dev/null | /usr/bin/cut -f2-) || true
+    case " $bootArgs " in
+      *" -arm64e_preview_abi "*) ;;
+      *)
+        if /usr/sbin/nvram boot-args="''${bootArgs:+$bootArgs }-arm64e_preview_abi"; then
+          echo "set boot-arg -arm64e_preview_abi for yabai; reboot to activate it" >&2
+        else
+          echo "warning: could not set boot-arg -arm64e_preview_abi, yabai cannot switch spaces (see hosts/macbook/README.md)" >&2
+        fi
+        ;;
+    esac
   '';
 
   # ── JankyBorders: active window border (replaces Hyprland's gradient border) ──

@@ -15,11 +15,13 @@ The WM is **yabai** (real binary space partitioning, equivalent to Hyprland's dw
    - Reboot.
 2. `./rebuild.sh` (or, the very first time,
    `sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake .#macbook`).
-3. Grant the **Accessibility permission** for **yabai** AND **skhd**
+3. **Reboot.** The first switch sets the boot-arg `-arm64e_preview_abi`, which yabai
+   needs to load its Scripting Addition on Apple Silicon. It only takes effect after a reboot.
+4. Grant the **Accessibility permission** for **yabai** AND **skhd**
    (System Settings → Privacy & Security → Accessibility). The entries are
    `/usr/local/libexec/nix-codesign/yabai` and `.../skhd`, not store paths;
    see "Stable Accessibility grant" below.
-4. Restart yabai/skhd (`launchctl kickstart -k gui/$(id -u)/org.nixos.yabai`
+5. Restart yabai/skhd (`launchctl kickstart -k gui/$(id -u)/org.nixos.yabai`
    and `... org.nixos.skhd` — NOT `yabai --restart-service`, which manages yabai's
    own launchd plists and starts a second instance next to the org.nixos.* services)
    or log out and back in. The 10 spaces are created automatically when yabai starts.
@@ -46,9 +48,17 @@ launchd agents run those copies (`Program`). The grant then matches
 
 ## After macOS updates
 
-A macOS update can unload the Scripting Addition. Then run once:
-`sudo yabai --load-sa` (passwordless thanks to nix-darwin) or restart yabai.
-Rarely, a bigger update also reverts the partial SIP disable → repeat step 1.
+If `lalt-1..0` stops switching spaces, run `sudo yabai --load-sa` (passwordless
+thanks to nix-darwin) and read its output:
+
+- No error: the Scripting Addition had been unloaded and is back.
+- `missing required nvram boot-arg '-arm64e_preview_abi'`: run `./rebuild.sh`, which
+  sets it again, then reboot. If `nvram boot-args` already shows it, just reboot.
+- An error about System Integrity Protection: the update reverted the partial SIP
+  disable, repeat step 1.
+
+`yabai -m space --focus N` won't tell you: it exits 0 even when the Scripting
+Addition is not loaded.
 
 ## Manual / non-declarative items
 - SIP partial disable (recoveryOS, security boundary — not automatable).
