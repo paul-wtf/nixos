@@ -49,9 +49,13 @@ launchd agents run those copies (`Program`). The grant then matches
 ## After macOS updates
 
 If `lalt-1..0` stops switching spaces, run `sudo yabai --load-sa` (passwordless
-thanks to nix-darwin) and read its output:
+thanks to nix-darwin) and check its output and exit code:
 
-- No error: the Scripting Addition had been unloaded and is back.
+- Exit 0: the Scripting Addition had been unloaded and is back.
+- Exit 1 without output: the Scripting Addition did not start in the Dock, or yabai does
+  not know this macOS version yet. A notification says which. For the second case, look
+  for new patterns in [asmvik/yabai#2802](https://github.com/asmvik/yabai/issues/2802) and
+  [#2832](https://github.com/asmvik/yabai/issues/2832), then update `yabai-macos27.patch`.
 - `missing required nvram boot-arg '-arm64e_preview_abi'`: run `./rebuild.sh`, which
   sets it again, then reboot. If `nvram boot-args` already shows it, just reboot.
 - An error about System Integrity Protection: the update reverted the partial SIP

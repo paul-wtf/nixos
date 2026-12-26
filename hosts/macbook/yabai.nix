@@ -8,6 +8,21 @@ in
   # ── yabai: tiling WM with real BSP (= dwindle) ──────────────────────────────
   services.yabai = {
     enable = true;
+    # yabai locates Dock internals by byte patterns per macOS version, and no
+    # release up to 7.1.25 has them for macOS 27. Drop this once one does:
+    # https://github.com/asmvik/yabai/issues/2802
+    package = pkgs.yabai.overrideAttrs {
+      version = "7.1.25-unstable-2026-12-03";
+      src = pkgs.fetchFromGitHub {
+        owner = "asmvik";
+        repo = "yabai";
+        rev = "b96339d1f8c2bbb45387154da830e96c987a116c";
+        hash = "sha256-1/mI43/LfrhZnpi4IFuZPjKvYQFOJ7fwADxEbFlqcjw=";
+      };
+      patches = [ ./yabai-macos27.patch ];
+      # The binary still reports 7.1.25.
+      doInstallCheck = false;
+    };
     # Scripting Addition: needed for space control (focus/move/create).
     # Sets the passwordless sudoers rule for `sudo yabai --load-sa`.
     # Requires partially disabled SIP (see hosts/macbook/README.md).
