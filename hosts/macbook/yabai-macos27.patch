@@ -310,7 +310,7 @@ index 45022b0..948fe1d 100644
      if (string_equals(version, OSAX_VERSION)) {
 -        if ((attrib & OSAX_ATTRIB_ALL) == OSAX_ATTRIB_ALL) {
 +        uint32_t required_attrib = OSAX_ATTRIB_ALL;
-+        if (workspace_is_macos_goldengate()) {
++        if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion == 27) {
 +            required_attrib &= ~(OSAX_ATTRIB_DPPM | OSAX_ATTRIB_MOV_SPACE | OSAX_ATTRIB_SET_WINDOW);
 +        }
 +
