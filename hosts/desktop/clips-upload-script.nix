@@ -86,8 +86,9 @@ writeShellApplication {
       # curl ends an unquoted filename at "," or ";".
       form_name=''${base//\\/\\\\}
       form_name=''${form_name//\"/\\\"}
+      # Fireshare rewrites the whole clip on S3 before it answers, and curl counts that silence as a stall.
       for attempt in 1 2 3 4 5; do
-        code=$(curl -sS --connect-timeout 15 --speed-limit 10240 --speed-time 60 \
+        code=$(curl -sS --connect-timeout 15 --speed-limit 10240 --speed-time 600 \
           -K <(printf 'header = "Authorization: Bearer %s"\n' "$(< "$token_file")") \
           -o "$resp" -w '%{http_code}' \
           --form "file=@-;filename=\"$form_name\";type=video/mp4" "''${args[@]}" "$url" \
