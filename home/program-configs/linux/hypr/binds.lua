@@ -19,7 +19,7 @@ hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P",              hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J",              hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + Y",              hl.dsp.exec_cmd(colorPicker))
-hl.bind(mainMod .. " + SHIFT + M",      hl.dsp.exec_cmd("launcher emoji"))
+hl.bind(mainMod .. " + SHIFT + D",      hl.dsp.exec_cmd("launcher emoji"))
 hl.bind(mainMod .. " + W",              hl.dsp.exec_cmd("qs ipc call overview toggle"))
 
 local function setZoom(factor)
@@ -47,8 +47,6 @@ hl.bind(mainMod .. " + SHIFT + comma",  hl.dsp.layout("swapcol l"))     -- swap 
 hl.bind(mainMod .. " + R",              hl.dsp.layout("colresize +conf")) -- cycle column width forward
 hl.bind(mainMod .. " + SHIFT + R",      hl.dsp.layout("colresize -conf")) -- cycle column width backward
 hl.bind(mainMod .. " + G",              hl.dsp.layout("fit visible"))   -- fit all visible columns
-hl.bind(mainMod .. " + M",              hl.dsp.layout("fit expand"))    -- let the active window fill free space
-hl.bind(mainMod .. " + C",              hl.dsp.layout("consume"))       -- suck the window into the previous column
 hl.bind(mainMod .. " + X",              hl.dsp.layout("expel"))         -- detach the window into its own column
 hl.bind(mainMod .. " + U",              hl.dsp.layout("promote"))       -- promote the window into a new column
 
@@ -101,6 +99,13 @@ for i = 1, 10 do
     hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
+
+-- Special workspace for music programs
+hl.bind(mainMod .. " + M", hl.dsp.workspace.toggle_special("music"))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:music" }))
+
+hl.bind(mainMod .. " + C", hl.dsp.workspace.toggle_special("claude"))
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.window.move({ workspace = "special:claude" }))
 
 hl.bind(mainMod .. " + S",          hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + CTRL + S",   hl.dsp.window.move({ workspace = "special:magic" }))

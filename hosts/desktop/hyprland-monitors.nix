@@ -43,13 +43,13 @@ in
         { workspace = "2"; monitor = "DP-3"; gaps_in = 0; gaps_out = 0; no_rounding = true; }
         # gaps_in pads every window edge, so two neighbours sit 2 × gaps_in apart.
         { workspace = "3"; monitor = "DP-2"; gaps_in = 5; gaps_out = 10; }
-        { workspace = "4"; monitor = "DP-2"; gaps_in = 5; gaps_out = 10; }
+        { workspace = "4"; monitor = "HDMI-A-1"; gaps_in = 5; gaps_out = 10; }
       ];
 
       window_rule = [
         # The XENEON EDGE (workspace 2) shows the Quickshell dashboard instead.
         { name = "discord-position"; match = { class = "^(discord|com[.]discord[.]libdiscord)$"; }; workspace = "3"; }
-        { name = "tidal-position"; match = { class = "^(tidal-hifi|oxytide)$"; }; workspace = "4"; }
+        { name = "tidal-position"; match = { class = "^(tidal-hifi|oxytide)$"; }; workspace = "special:music"; }
         { name = "steam-bigpicture"; match = { class = "^steam$"; title = "^Steam Big Picture Mode$"; }; monitor = "HDMI-A-1"; fullscreen = true; }
         { name = "steam-friends-float"; match = { class = "^steam$"; title = "^Friends List$"; }; float = true; size = "420 720"; }
       ];
