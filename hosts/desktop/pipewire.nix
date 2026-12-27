@@ -30,11 +30,20 @@
   '';
 
   # Oxytide plays through PipeWire's ALSA plugin, which pulse.rules do not reach.
+  #
+  # PipeWire only changes the rate of an idle DAC, and the RØDECaster loopback
+  # keeps the D200 busy. force-rate 0 makes it follow the rate of Oxytide's
+  # stream while that plays; everything else is resampled meanwhile.
   xdg.configFile."pipewire/client.conf.d/50-oxytide-target.conf".text = ''
     alsa.rules = [
       {
         matches = [ { application.process.binary = "oxytide" } ]
-        actions = { update-props = { target.object = "sink_music_combined" } }
+        actions = {
+          update-props = {
+            target.object = "sink_music_combined"
+            node.force-rate = 0
+          }
+        }
       }
     ]
   '';
