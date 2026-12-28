@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 let
-  # Tidal media widget served by tidal-hifi's streamer tools.
-  url = "http://localhost:2403/streamer-tools/widget5";
+  # Oxytide's overlay page, switched on in its settings under Overlay.
+  url = "http://127.0.0.1:7788/";
   shm = "gsr-web-overlay.shm";
 
   gsr = pkgs.gpu-screen-recorder.overrideAttrs (old: {
@@ -61,7 +61,7 @@ in
 
   home-manager.users.paul.systemd.user.services.gsr-web-overlay = {
     Unit = {
-      Description = "Render the Tidal widget for the gpu-screen-recorder overlay";
+      Description = "Render Oxytide's overlay page for the gpu-screen-recorder overlay";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
     };
