@@ -147,22 +147,7 @@ in
             -- in the session tree.
             hl.exec_cmd("uwsm app -- quickshell")
             hl.exec_cmd("uwsm app -- discord-phoenix")
-
-            -- Tidal (Electron/Chromium) prefers PulseAudio but falls back to ALSA
-            -- if it gets no connection to pipewire-pulse at startup.
-            -- pipewire-pulse.service is socket-activated (Type=simple): the socket
-            -- is there early, but the service only starts COLD on the first client
-            -- connect. At boot, Tidal's connect triggers this cold start, whose
-            -- latency runs into Chromium's Pulse handshake timeout -> ALSA
-            -- fallback. Depending on backend, Tidal registers with WirePlumber
-            -- under a different identity (pulse=Chromium, alsa=PipeWire ALSA
-            -- [tidal-hifi]), which makes the target set in pavucontrol / via the
-            -- pulse.rules get lost after a restart.
-            -- Fix: explicitly warm-start pipewire-pulse BEFORE Tidal (systemctl
-            -- start blocks until active) so that Tidal deterministically goes via
-            -- PulseAudio and the pulse.rules rule (see hosts/desktop/pipewire.nix)
-            -- takes effect.
-            hl.exec_cmd("systemctl --user start pipewire-pulse.service; uwsm app -- tidal-hifi")
+            hl.exec_cmd("uwsm app -- oxytide")
 
             -- Quickshell's Theme.qml sets the image that belongs to the theme.
             hl.exec_cmd("uwsm app -- awww-daemon")
