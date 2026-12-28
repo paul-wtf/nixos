@@ -104,11 +104,11 @@
     "dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1797883823,
-        "narHash": "sha256-U+xxNIwmURGBWOim3itp4/60ZHqc93Vb7FQUlxiLTYI=",
+        "lastModified": 1798483878,
+        "narHash": "sha256-FW+LICAkxUhfhsQUnVeX424+Ew/K+iuWcAauvpznVWA=",
         "owner": "paul-wtf",
         "repo": "dotfiles",
-        "rev": "97c8684d2c08b16855f3883be61a04042166f34c",
+        "rev": "b04712cb4ddd9afb033bad87611f57748d9248f1",
         "type": "github"
       },
       "original": {
@@ -356,11 +356,11 @@
     "streamcontroller-tidal": {
       "flake": false,
       "locked": {
-        "lastModified": 1792341459,
-        "narHash": "sha256-iaPWgA51X6tJsABU1bMXQQdAWIsnBoSYqZHbBYRAfn8=",
+        "lastModified": 1798483883,
+        "narHash": "sha256-lt6JYe6gXco6Vu8ZlB+ndBeakEEi8mtlqwQxaNMaqa0=",
         "owner": "paul-wtf",
         "repo": "streamcontroller-tidal",
-        "rev": "48e2c90d178a2f2ab02133be308c8873fd7b8320",
+        "rev": "4ae24fd0c6f901ff37c79bd4aed85aa2be8b39bd",
         "type": "github"
       },
       "original": {
