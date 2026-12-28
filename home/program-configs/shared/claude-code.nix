@@ -96,6 +96,25 @@ let
     find "${alarmState}" -type f -mmin +120 -delete
     : > "${alarmState}/$id"
   '';
+
+  # The humanizer skill asks for the finished text and nothing else, so agents tend to
+  # end their turn on it with the commit or PR still open. stop_hook_active keeps this
+  # to one nudge, for the times when the text was all the user wanted.
+  humanizerContinue = pkgs.writeShellScript "claude-humanizer-continue" ''
+    PATH=${lib.makeBinPath (with pkgs; [ coreutils jq ])}:$PATH
+    input=$(cat)
+    [ "$(jq -r .stop_hook_active <<< "$input")" = true ] && exit 0
+    transcript=$(jq -r '.agent_transcript_path // .transcript_path // empty' <<< "$input")
+    [ -f "$transcript" ] || exit 0
+    last=$(tail -n 200 "$transcript" | jq -Rr 'fromjson?
+      | select(.isMeta != true) | .type as $type | .message.content?
+      | if type == "string" then { type: "text" } else .[]? end
+      | if $type == "assistant" and .type == "tool_use" then "\(.name) \(.input.skill? // "")"
+        elif $type == "user" and .type == "text" then "user"
+        else empty end' | tail -n 1)
+    [ "$last" = "Skill humanizer" ] || exit 0
+    jq -n '{ decision: "block", reason: "The humanizer was the last step of this turn. Its text is an intermediate result: use it now for the commit, PR, file or message it was written for, and carry on with the task. If the user only asked for the text itself, end the turn without repeating it." }'
+  '';
 in
 {
   # The gopls-lsp plugin starts a bare `gopls` from PATH, the skills `node` and `python3`.
@@ -210,7 +229,13 @@ in
         }
       ];
       hooks.SubagentStop = [{
-        hooks = [{ type = "command"; command = "${subagentDone}"; }];
+        hooks = [
+          { type = "command"; command = "${subagentDone}"; }
+          { type = "command"; command = "${humanizerContinue}"; }
+        ];
+      }];
+      hooks.Stop = [{
+        hooks = [{ type = "command"; command = "${humanizerContinue}"; }];
       }];
     };
 
