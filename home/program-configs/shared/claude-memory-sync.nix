@@ -105,9 +105,11 @@ let
     [ -f ${store}/sync.sh ] && bash ${store}/sync.sh || true
     ${agyRulesScript} || true
   '';
-  # Index of the project's memories from the memory server. Reads its API key
-  # from ~/.config/claude-memory/mcp-api-key, which is placed by hand.
+  # Index of the project's memories from the memory server. Its API key comes from the
+  # store's secrets/, or from ~/.config/claude-memory/mcp-api-key on a device that is
+  # not enrolled there yet.
   contextScript = pkgs.writeShellScript "claude-memory-context" ''
+    export PATH=${lib.makeBinPath [ pkgs.sops ]}:$PATH
     [ -f ${store}/memory-context.py ] && ${pkgs.python3}/bin/python3 ${store}/memory-context.py
     true
   '';
@@ -200,11 +202,15 @@ in
   );
 
   # memory.paul.wtf advertises OAuth resource "https://memory.paul.wtf" without
-  # "/mcp", which Antigravity's RFC 9728 check rejects. Reuse the X-API-Key file
-  # that memory-context.py already reads instead.
-  home.activation.antigravityMemoryAuth = lib.hm.dag.entryAfter [ "antigravitySettings" ] ''
-    if [ -z "''${DRY_RUN:-}" ] && [ -s "${agyMemoryKeyFile}" ] && [ -f "${agyMcpConfig}" ]; then
-      key=$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${agyMemoryKeyFile}")
+  # "/mcp", which Antigravity's RFC 9728 check rejects. Reuse the API key that
+  # memory-context.py reads instead.
+  home.activation.antigravityMemoryAuth = lib.hm.dag.entryAfter [ "antigravitySettings" "claudeMemorySync" "sopsAgeKey" ] ''
+    if [ -z "''${DRY_RUN:-}" ] && [ -f "${agyMcpConfig}" ]; then
+      # SOPS_GPG_EXEC=false keeps the activation from asking for the gpg passphrase.
+      key=$(SOPS_GPG_EXEC=false SOPS_AGE_KEY_FILE="${config.home.sessionVariables.SOPS_AGE_KEY_FILE}" \
+        ${lib.getExe pkgs.sops} decrypt --extract '["memory_api_key"]' "${store}/secrets/paulwtf.yaml" 2> /dev/null \
+        || cat "${agyMemoryKeyFile}" 2> /dev/null || true)
+      key=$(printf %s "$key" | ${pkgs.coreutils}/bin/tr -d '\r\n')
       if [ -n "$key" ]; then
         (
           tmp=$(${pkgs.coreutils}/bin/mktemp "${agyMcpConfig}.XXXXXX")

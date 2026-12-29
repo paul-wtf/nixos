@@ -19,6 +19,7 @@ NixOS, nix-darwin, and standalone Home Manager configurations.
 ## Bootstrap notes
 
 - Import the OpenPGP signing and authentication subkeys (`A86663FE8C6B0713`) into the local keyring on a new machine (`gpg --import`).
+- The first activation creates an age key in `~/.config/sops/age/keys.txt`. Run `secrets-enroll` in a terminal afterwards so the device can decrypt the tokens in the private `claude-memory` store.
 - On macOS (Determinate Nix, `nix.enable = false`), add the numtide binary cache to `/etc/nix/nix.custom.conf` so `llm-agents` packages download prebuilt binaries:
   ```
   extra-substituters = https://cache.numtide.com

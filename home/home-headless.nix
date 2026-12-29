@@ -12,6 +12,7 @@
     ./program-configs/shared/claude-code.nix
     ./program-configs/shared/claude-handoff.nix
     ./program-configs/shared/claude-memory-sync.nix
+    ./program-configs/shared/secrets.nix
     ./program-configs/shared/antigravity-cli.nix
     ./program-configs/shared/theming.nix
     ./program-configs/shared/ssh.nix
