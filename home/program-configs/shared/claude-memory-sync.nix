@@ -119,6 +119,14 @@ let
     true
   '';
 
+  # Asks before a command merges a pull request or publishes a release. The rules
+  # live in the store, so changing them needs no rebuild.
+  mergeGateScript = pkgs.writeShellScript "claude-merge-gate" ''
+    export PATH=${lib.makeBinPath [ pkgs.git ]}:$PATH
+    [ -f ${store}/merge-gate.py ] || exit 0
+    exec ${pkgs.python3}/bin/python3 ${store}/merge-gate.py
+  '';
+
   agySyncScript = pkgs.writeShellScript "agy-claude-memory-sync" ''
     cat > /dev/null
     ${syncScript} > /dev/null 2>&1 || true
@@ -246,6 +254,15 @@ in
       hooks = [{
         type = "command";
         command = "${pushScript}";
+      }];
+    }];
+
+    PreToolUse = [{
+      matcher = "Bash|Monitor";
+      hooks = [{
+        type = "command";
+        command = "${mergeGateScript}";
+        timeout = 10;
       }];
     }];
   };
