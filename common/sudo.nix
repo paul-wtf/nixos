@@ -70,11 +70,11 @@ let
   '';
 
   rofiTheme = pkgs.writeText "rofi-sudo-askpass.rasi" ''
-    @import "~/.local/state/quickshell/rofi-theme.rasi"
+    @import "~/.config/rofi/catppuccin-zen.rasi"
     ${askpassLayout}
   '';
 
-  # Used when Quickshell has not written its dynamic rofi theme yet.
+  # Used for a user without the rofi theme from the dotfiles.
   rofiFallbackTheme = pkgs.writeText "rofi-sudo-askpass-fallback.rasi" ''
     * {
         bg:               #181825eb;
@@ -151,7 +151,7 @@ let
     [ -n "$caller" ] && mesg+=$'\n'"<span size=\"x-small\" alpha=\"45%\">via $(escape_pango "$caller")</span>"
 
     theme=${rofiFallbackTheme}
-    if [ -r "$HOME/.local/state/quickshell/rofi-theme.rasi" ]; then
+    if [ -r "$HOME/.config/rofi/catppuccin-zen.rasi" ]; then
       theme=${rofiTheme}
     fi
 
