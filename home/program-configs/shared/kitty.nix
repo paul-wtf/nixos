@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   programs.kitty = {
     enable = true;
@@ -9,7 +9,7 @@
       bold_italic_font = "auto";
       font_size        = 11;
 
-      background_opacity = 0.80;
+      background_opacity = if pkgs.stdenv.hostPlatform.isDarwin then 0.80 else 0.92;
       # On macOS kitty renders the blur itself (native API), independent of the
       # compositor. Under Hyprland the compositor handles the blur.
       background_blur = 32;
