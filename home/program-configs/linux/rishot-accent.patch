@@ -1,0 +1,114 @@
+diff --git a/src/IconButton.qml b/src/IconButton.qml
+index 87f10ef..7d6b4d9 100644
+--- a/src/IconButton.qml
++++ b/src/IconButton.qml
+@@ -20,7 +20,7 @@ Rectangle {
+         anchors.centerIn: parent
+         name: btn.icon
+         size: 18
+-        tint: btn.active ? Theme.white : (btn.dim ? Theme.dimIcon : btn.idle)
++        tint: btn.active ? Theme.onAccent : (btn.dim ? Theme.dimIcon : btn.idle)
+     }
+ 
+     MouseArea {
+diff --git a/src/SettingsPanel.qml b/src/SettingsPanel.qml
+index 7ff450d..fcb83cb 100644
+--- a/src/SettingsPanel.qml
++++ b/src/SettingsPanel.qml
+@@ -196,7 +196,7 @@ Item {
+                 radius: 8
+                 anchors.verticalCenter: parent.verticalCenter
+                 x: tg.checked ? parent.width - width - 3 : 3
+-                color: Theme.white
++                color: tg.checked ? Theme.onAccent : Theme.white
+                 Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+             }
+         }
+@@ -289,7 +289,7 @@ Item {
+             id: cbLabel
+             anchors.centerIn: parent
+             text: cb.label
+-            color: cb.checked ? Theme.white : panel.idle
++            color: cb.checked ? Theme.onAccent : panel.idle
+             font.family: Theme.monoFamily
+             font.pixelSize: 12
+         }
+@@ -331,7 +331,7 @@ Item {
+                     Layout.preferredHeight: 18
+                 }
+                 Text {
+-                    text: I18n.tr("settings.title", { brand: '<font color="#e0563b">rishot</font>' })
++                    text: I18n.tr("settings.title", { brand: '<font color="' + Theme.vermilion + '">rishot</font>' })
+                     textFormat: Text.StyledText
+                     color: Theme.white
+                     font.family: Theme.sansFamily
+@@ -518,7 +518,7 @@ Item {
+                         id: recLabel
+                         anchors.centerIn: parent
+                         text: panel.listening ? I18n.tr("settings.press_key") : I18n.tr("settings.record")
+-                        color: panel.listening ? Theme.white : panel.idle
++                        color: panel.listening ? Theme.onAccent : panel.idle
+                         font.family: Theme.monoFamily
+                         font.pixelSize: 13
+                     }
+diff --git a/src/Singletons/Theme.qml b/src/Singletons/Theme.qml
+index 0fefb7f..18bc218 100644
+--- a/src/Singletons/Theme.qml
++++ b/src/Singletons/Theme.qml
+@@ -5,7 +5,11 @@ import Quickshell
+ Singleton {
+     id: theme
+ 
+-    readonly property color vermilion: "#e0563b"
++    readonly property color brand:     "#e0563b"
++    /** Accent of the interface. New drawings start in brand, so shots keep one look. */
++    readonly property color vermilion: /^#[0-9a-fA-F]{6}$/.test(Quickshell.env("RISHOT_ACCENT") || "")
++        ? Quickshell.env("RISHOT_ACCENT") : brand
++    readonly property color onAccent:  vermilion.hslLightness > 0.6 ? "#11111b" : white
+     readonly property color white:     "#ffffff"
+     readonly property color idle:      "#c4ccda"
+     readonly property color sep:       "#313a4d"
+@@ -17,7 +21,7 @@ Singleton {
+     readonly property color panelBorder: "#3a4456"
+ 
+     readonly property color dimIcon: Qt.rgba(0.77, 0.80, 0.85, 0.55)
+-    readonly property color winFill: Qt.rgba(0.88, 0.34, 0.23, 0.16)
++    readonly property color winFill: Qt.rgba(vermilion.r, vermilion.g, vermilion.b, 0.16)
+     readonly property color markerYellow: "#f5d020"
+     readonly property color stepText: white
+ 
+diff --git a/src/WidthPopover.qml b/src/WidthPopover.qml
+index 33580aa..0b200d1 100644
+--- a/src/WidthPopover.qml
++++ b/src/WidthPopover.qml
+@@ -53,7 +53,7 @@ Item {
+                         width: modelData.dot
+                         height: modelData.dot
+                         radius: width / 2
+-                        color: parent.sel ? Theme.white : Theme.idle
++                        color: parent.sel ? Theme.onAccent : Theme.idle
+                     }
+ 
+                     HoverHandler { id: hh }
+diff --git a/src/shell.qml b/src/shell.qml
+index 60d7134..a5ee620 100644
+--- a/src/shell.qml
++++ b/src/shell.qml
+@@ -15,7 +15,7 @@ ShellRoot {
+     property bool capturing: false
+     property string phase: "selecting"
+     property string activeTool: "rect"
+-    property color activeColor: Theme.vermilion
++    property color activeColor: Theme.brand
+     property int activeWidth: 4
+     property bool activeFill: false
+     property var toolStyle: ({})
+@@ -69,7 +69,7 @@ ShellRoot {
+         clearSelection();
+         activeTool = t;
+         var s = toolStyle[t];
+-        activeColor = s ? s.color : Theme.vermilion;
++        activeColor = s ? s.color : Theme.brand;
+         activeWidth = s ? s.width : 4;
+         activeFill = s ? (s.filled === true) : false;
+     }
