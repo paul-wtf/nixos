@@ -26,14 +26,19 @@ let
   '';
 in
 {
-  # Lockscreen in the Catppuccin Mocha/teal look (themed manually since there is
-  # no catppuccin-hyprlock module). Background is the blurred system wallpaper.
+  # Lockscreen in Catppuccin Mocha with the shell's accent (themed manually,
+  # catppuccin.hyprlock is off). Background is the blurred system wallpaper.
   # Authentication needs the PAM service from common/hyprlock.nix.
   # Lock via Super+L (keybind in hyprland.nix).
   programs.hyprlock = {
     enable = true;
 
     settings = {
+      # Quickshell writes its accent into the sourced file. Without the file
+      # hyprlock only logs the failed source and keeps this teal.
+      "$accent" = "rgb(94e2d5)";
+      source = "~/.local/state/quickshell/accent-hyprlock.conf";
+
       general = {
         hide_cursor = true;
         ignore_empty_input = true;
@@ -41,7 +46,7 @@ in
 
       # ── Background: blurred wallpaper, slightly darkened ─────────────────────
       background = [{
-        # Quickshell's Theme.qml points this at the current theme's wallpaper.
+        # Quickshell's Theme.qml links this to the wallpaper.
         path = "${config.home.homeDirectory}/.local/state/quickshell/wallpaper.png";
         color = "rgb(1e1e2e)";
         blur_passes = 3;
@@ -66,7 +71,7 @@ in
         dots_center = true;
         fade_on_empty = false;
 
-        outer_color = "rgb(89dceb) rgb(94e2d5) 45deg";   # sky->teal, like the window borders
+        outer_color = "$accent";
         inner_color = "rgb(1e1e2e)";   # base
         font_color  = "rgb(cdd6f4)";   # text
         check_color = "rgb(89b4fa)";   # blue while checking
@@ -87,7 +92,7 @@ in
           text = ''cmd[update:1000] date +"%H:%M"'';
           font_family = "JetBrainsMono Nerd Font";
           font_size = 112;
-          color = "rgb(94e2d5)";   # teal (accent)
+          color = "$accent";
           position = "0, 190";
           halign = "center";
           valign = "center";
@@ -112,7 +117,7 @@ in
           text = "Welcome back, Paul";
           font_family = "JetBrainsMono Nerd Font";
           font_size = 15;
-          color = "rgb(94e2d5)";
+          color = "$accent";
           position = "0, 25";
           halign = "center";
           valign = "center";
@@ -146,7 +151,7 @@ in
         size = 110;
         rounding = 12;
         border_size = 2;
-        border_color = "rgb(94e2d5)";
+        border_color = "$accent";
         reload_time = 2;
         reload_cmd = "${cover}";
         position = "0, 150";
