@@ -9,4 +9,5 @@ in
     sed -E 's|^font_file=.*|font_file=${font}|' \
       ${dotfiles}/.config/MangoHud/MangoHud.conf > $out
   '';
+  xdg.configFile."MangoHud/presets.conf".source = "${dotfiles}/.config/MangoHud/presets.conf";
 }
