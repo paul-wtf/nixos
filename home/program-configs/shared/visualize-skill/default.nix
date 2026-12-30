@@ -14,20 +14,22 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   # Upstream writes new projects and the voice model into its own folder, which is
   # read-only here. Projects import from ROOT, so it must outlive this store path.
-  # The scripts do nothing when started through a symlink such as ~/.claude/skills/visualize,
-  # because they compare the path they were called by with their real one.
   postPatch = ''
-    grep -rlZ --include='*.mjs' 'process\.argv\[1\]' scripts domains | xargs -0 sed -i -E \
-      '/import\.meta\.url|SELF/s/process\.argv\[1\]/(import.meta.main ? import.meta.filename : "")/g'
     substituteInPlace scripts/new-studio.mjs --replace-fail \
       'const ROOT = realpathSync(resolve(HERE, ".."));' \
       'const ROOT = join(process.env.HOME, ".claude/skills/visualize");'
+    substituteInPlace scripts/new-lesson.mjs \
+      --replace-fail \
+        'const ROOT = resolve(import.meta.dirname, "..");' \
+        'const ROOT = join(process.env.HOME, ".claude/skills/visualize");' \
+      --replace-fail 'examples = realpathSync(SPECS);' 'examples = SPECS;'
     substituteInPlace scripts/studio-voice.mjs --replace-fail \
-      '({ KokoroTTS } = await import("kokoro-js"));' \
-      '({ KokoroTTS } = await import("kokoro-js"));
-    (await import("@huggingface/transformers")).env.cacheDir = join(process.env.XDG_CACHE_HOME || join(process.env.HOME, ".cache"), "visualize-skill");'
+      'return await import("kokoro-js");' \
+      'const kokoro = await import("kokoro-js");
+    (await import("@huggingface/transformers")).env.cacheDir = join(process.env.XDG_CACHE_HOME || join(process.env.HOME, ".cache"), "visualize-skill");
+    return kokoro;'
     substituteInPlace SKILL.md --replace-fail \
-      'Without `--dir`, new projects go to `examples/studio/<slug>/`.' \
+      'Without `--dir`, lessons go to `examples/studio/<slug>/`.' \
       'This copy of the skill is read-only and its dependencies are installed: always pass `--dir` with a folder outside `<skill>`, and never run `npm install` or `pnpm install`.'
   '';
 
