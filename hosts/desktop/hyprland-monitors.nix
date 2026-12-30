@@ -36,8 +36,13 @@ in
         { output = "DP-3"; mode = "2560x720@60"; position = "0x3600"; scale = "1.0"; }
       ];
 
-      # The XENEON EDGE's touch panel.
-      device = [ { name = "wch.cn-touchscreen-1"; output = "DP-3"; } ];
+      # The XENEON EDGE's touch panel. It also registers a mouse of the same name,
+      # and whichever Hyprland finds second gets the "-1". Without an output, a
+      # touch goes to the focused monitor.
+      device = [
+        { name = "wch.cn-touchscreen"; output = "DP-3"; }
+        { name = "wch.cn-touchscreen-1"; output = "DP-3"; }
+      ];
 
       workspace_rule = [
         { workspace = "1"; monitor = "HDMI-A-1"; }
