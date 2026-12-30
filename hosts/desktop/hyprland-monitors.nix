@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 let
   # Shared HDR pipeline settings for both HDR-capable monitors (the laptop
   # panel in hosts/laptop/hyprland-monitors.nix uses the same values).
@@ -20,6 +20,10 @@ in
     settings = {
       config.input.sensitivity = -0.1;
 
+      # The frame that replaces the bar reserves no space, so the top gap has to
+      # clear its 10 px like the other sides.
+      config.general.gaps_out.top = lib.mkForce 16;
+
       monitor = [
         ({
           output = "HDMI-A-1"; mode = "3840x2160@240.00"; position = "0x1440";
@@ -38,12 +42,12 @@ in
       workspace_rule = [
         { workspace = "1"; monitor = "HDMI-A-1"; }
         # The Quickshell dashboard covers this strip; a window moved here still
-        # gets all of it: a workspace rule beats general.gaps_*, so the runtime
-        # `hyprctl eval` of a theme switch cannot put the gaps back.
+        # gets all of it: a workspace rule beats general.gaps_*, so Quickshell's
+        # runtime `hyprctl eval` cannot put the gaps back.
         { workspace = "2"; monitor = "DP-3"; gaps_in = 0; gaps_out = 0; no_rounding = true; }
         # gaps_in pads every window edge, so two neighbours sit 2 × gaps_in apart.
         { workspace = "3"; monitor = "DP-2"; gaps_in = 5; gaps_out = 10; }
-        { workspace = "4"; monitor = "HDMI-A-1"; gaps_in = 5; gaps_out = 10; }
+        { workspace = "4"; monitor = "HDMI-A-1"; }
       ];
 
       window_rule = [

@@ -1,11 +1,5 @@
 { pkgs, ... }:
 let
-  # Quickshell's Theme.qml hardcodes the same literals in its hyprctl eval
-  # payload -- keep them in sync.
-  #
-  # Stored as bare hex so the opaque and the translucent form of a colour cannot
-  # drift apart: the glow gradient is the same sky/teal at 40% alpha.
-  sky   = "89dceb";
   teal  = "94e2d5";
   crust = "11111b";
   surface = "45475a";
@@ -149,7 +143,7 @@ in
             hl.exec_cmd("uwsm app -- discord-phoenix")
             hl.exec_cmd("uwsm app -- oxytide")
 
-            -- Quickshell's Theme.qml sets the image that belongs to the theme.
+            -- Quickshell's Theme.qml sets the image.
             hl.exec_cmd("uwsm app -- awww-daemon")
             hl.exec_cmd("uwsm app -- Telegram -startintray")
         end)
@@ -161,15 +155,16 @@ in
       # call per element.
       config = {
         general = {
-          gaps_in = 5;
-          # Defaults = zen variant (quickshell Theme.qml couples at runtime on
-          # theme switch via `hyprctl eval`: zen -> these values,
-          # mocha/liquidglass -> 10 / sky..teal 45deg / 10)
-          gaps_out = { top = 12; right = 22; bottom = 22; left = 22; };
+          gaps_in = 3;
+          # Quickshell's Theme.qml sends gaps_out and active_border again at
+          # runtime. gaps_out has to equal what it sends; the top is the value
+          # below a bar. The teal active_border is only the fallback, the cover's
+          # accent replaces it.
+          gaps_out = { top = 6; right = 16; bottom = 16; left = 16; };
           border_size = 2;
           col = {
             active_border = rgb teal;
-            inactive_border = rgba surface "aa";
+            inactive_border = rgba surface "00";
           };
           resize_on_border = false;
           allow_tearing = false;
@@ -177,23 +172,14 @@ in
         };
 
         decoration = {
-          rounding = 12;
+          # Concentric with the frame's viewport radius of 16 at a 6 px distance.
+          rounding = 10;
           rounding_power = 2;
           active_opacity = 1.0;
           inactive_opacity = 1.0;
           shadow = { enabled = true; range = 4; render_power = 3; color = rgba crust "ee"; };
           blur = { enabled = true; size = 6; passes = 2; vibrancy = 0.1696; new_optimizations = true; };
           motion_blur = { enabled = true; samples = 7; };
-          # The look lives entirely here; Theme.qml only toggles enabled (zen ->
-          # false, mocha/liquidglass -> true). Inactive windows transparent ->
-          # focus indicator.
-          glow = {
-            enabled = false;
-            range = 10;
-            render_power = 3;
-            color = { colors = [ (rgba sky "66") (rgba teal "66") ]; angle = 45; };
-            color_inactive = rgba "000000" "00";
-          };
         };
 
         dwindle = { preserve_split = true; };
@@ -259,6 +245,7 @@ in
       layer_rule = [
         { name = "quickshell-blur"; match = { namespace = "quickshell"; }; blur = true; ignore_alpha = 0.05; }
         { name = "rofi-blur"; match = { namespace = "rofi"; }; blur = true; ignore_alpha = 0.05; }
+        { name = "rofi-slide"; match = { namespace = "rofi"; }; animation = "slide top"; }
       ];
 
       window_rule = [

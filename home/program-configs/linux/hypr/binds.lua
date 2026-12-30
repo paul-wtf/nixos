@@ -67,7 +67,6 @@ hl.bind(mainMod .. " + SHIFT + P", function()
 end)
 
 hl.bind(mainMod .. " + L",        hl.dsp.exec_cmd("hyprlock"))
-hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("~/.config/quickshell/scripts/theme-switch.sh menu"))
 hl.bind(mainMod .. " + ALT + R",   hl.dsp.exec_cmd("pkill -SIGUSR1 -x gpu-screen-recorder"))
 
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
