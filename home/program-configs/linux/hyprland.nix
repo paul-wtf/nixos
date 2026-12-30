@@ -7,36 +7,38 @@ let
   rgb  = hex: "rgb(${hex})";
   rgba = hex: alpha: "rgba(${hex}${alpha})";
 
+  tesseract = pkgs.tesseract.override { enableLanguages = [ "deu" "eng" ]; };
+
+  rishot = pkgs.callPackage ./rishot.nix { inherit tesseract; };
+
   screenshot = pkgs.writeShellApplication {
     name = "screenshot";
     runtimeInputs = with pkgs; [
       grimblast
-      satty
-      (tesseract.override { enableLanguages = [ "deu" "eng" ]; })
+      rishot
+      tesseract
       wl-clipboard
       libnotify
     ];
     text = ''
       dir="$HOME/Pictures/Screenshots"
       mkdir -p "$dir"
-      file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
-
-      grab() {
-        tmp=$(mktemp --suffix .png)
-        trap 'rm -f "$tmp"' EXIT
-        grimblast -f save area "$tmp" >/dev/null
-      }
 
       case "''${1:-}" in
         save)
-          exec grimblast -f -n copysave area "$file"
-          ;;
-        edit)
-          grab || exit 0
-          satty --filename "$tmp" --output-filename "$file" --copy-command wl-copy --early-exit
+          # rishot keeps its settings here and rewrites the file, so only seed it.
+          # Copy and save then both store the shot and put it on the clipboard.
+          conf="''${XDG_CONFIG_HOME:-$HOME/.config}/rishot/config.json"
+          if [ ! -e "$conf" ]; then
+            mkdir -p "$(dirname "$conf")"
+            echo '{ "copyToDisk": true, "copyOnSave": true, "skipSaveDialog": true }' > "$conf"
+          fi
+          RISHOT_SAVEDIR="$dir" exec rishot
           ;;
         ocr)
-          grab || exit 0
+          tmp=$(mktemp --suffix .png)
+          trap 'rm -f "$tmp"' EXIT
+          grimblast -f save area "$tmp" >/dev/null || exit 0
           text=$(tesseract "$tmp" - -l deu+eng 2>/dev/null)
           if [ -z "''${text//[[:space:]]/}" ]; then
             notify-send -a screenshot "OCR" "No text recognised"
@@ -46,7 +48,7 @@ let
           notify-send -a screenshot "OCR: text copied" "''${text:0:200}"
           ;;
         *)
-          echo "usage: screenshot {save|edit|ocr}" >&2
+          echo "usage: screenshot {save|ocr}" >&2
           exit 1
           ;;
       esac

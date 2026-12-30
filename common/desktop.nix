@@ -3,6 +3,11 @@
   programs.hyprland = {
     enable = true;
     withUWSM = true;   # Hyprland via Universal Wayland Session Manager
+    # Screenshots of HDR content came out about 2.5 times too bright. Fixed
+    # upstream after 0.57.2; drop the patch with the next release.
+    package = pkgs.hyprland.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./hyprland-hdr-capture.patch ];
+    });
   };
   # Portal startup order: otherwise xdg-desktop-portal (frontend) only hangs
   # off session.slice and thus starts BEFORE xdg-desktop-portal-hyprland, which
