@@ -1,4 +1,8 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
+let
+  inherit (config.catppuccin.cursors) flavor accent;
+  cursorVariant = flavor + lib.toSentenceCase accent;
+in
 {
   # Extends the shared Catppuccin base with Linux-specific theming.
   catppuccin = {
@@ -83,6 +87,15 @@
 
   home.pointerCursor = {
     enable = true;
+    # The stock package always builds all 64 flavor and accent combinations.
+    package = lib.mkForce (config.catppuccin.sources.cursors.overrideAttrs {
+      outputs = [ cursorVariant "out" ];
+      buildPhase = ''
+        runHook preBuild
+        just build ${flavor} ${accent}
+        runHook postBuild
+      '';
+    }).${cursorVariant};
     gtk.enable = true;
     hyprcursor.enable = true;
     size = 24;

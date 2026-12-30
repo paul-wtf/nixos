@@ -17,7 +17,7 @@ let
     doCheck = false;
 
     postInstall = ''
-      assets=$(find target -path '*/release/assets' -type d | head -n1)
+      assets=$(dirname "$(find target -path '*/assets/icon.png' -print -quit)")
       install -Dm644 $assets/icon.png $out/share/icons/hicolor/256x256/apps/tiny4linux.png
       install -Dm644 $assets/icon-widget.png $out/share/icons/hicolor/256x256/apps/tiny4linux-widget.png
       install -Dm644 -t $out/share/applications src/gui/*.desktop
