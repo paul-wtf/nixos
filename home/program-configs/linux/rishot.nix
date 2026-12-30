@@ -25,6 +25,9 @@ stdenvNoCC.mkDerivation {
     hash = "sha256-4wuJ4jEr23Q16WkHcooNeRJ5r8qg/9qSldkbcvazJtQ=";
   };
 
+  # Takes the interface's accent from RISHOT_ACCENT.
+  patches = [ ./rishot-accent.patch ];
+
   nativeBuildInputs = [ makeWrapper ];
 
   # Ctrl+U and its button post the shot to a public file host without asking.

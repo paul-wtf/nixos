@@ -33,7 +33,9 @@ let
             mkdir -p "$(dirname "$conf")"
             echo '{ "copyToDisk": true, "copyOnSave": true, "skipSaveDialog": true }' > "$conf"
           fi
-          RISHOT_SAVEDIR="$dir" exec rishot
+          # Quickshell writes the cover's accent there for hyprlock.
+          accent=$(sed -n 's/.*accent = rgb(\(.*\))$/#\1/p' "$HOME/.local/state/quickshell/accent-hyprlock.conf" || true)
+          RISHOT_ACCENT="$accent" RISHOT_SAVEDIR="$dir" exec rishot
           ;;
         ocr)
           tmp=$(mktemp --suffix .png)
