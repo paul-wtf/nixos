@@ -29,7 +29,7 @@ in
   # Lockscreen in Catppuccin Mocha with the shell's accent (themed manually,
   # catppuccin.hyprlock is off). Background is the blurred system wallpaper.
   # Authentication needs the PAM service from common/hyprlock.nix.
-  # Lock via Super+L (keybind in hyprland.nix).
+  # Lock via Super+L (keybind in hypr/binds.lua).
   programs.hyprlock = {
     enable = true;
 

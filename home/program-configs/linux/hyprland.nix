@@ -157,8 +157,9 @@ in
         general = {
           gaps_in = 3;
           # Quickshell's Theme.qml sends gaps_out and active_border again at
-          # runtime, so both have to equal what it sends. The top is the value
-          # below a bar.
+          # runtime. gaps_out has to equal what it sends; the top is the value
+          # below a bar. The teal active_border is only the fallback, the cover's
+          # accent replaces it.
           gaps_out = { top = 6; right = 16; bottom = 16; left = 16; };
           border_size = 2;
           col = {

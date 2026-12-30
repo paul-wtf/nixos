@@ -174,7 +174,7 @@ in
     esac
   '';
 
-  # ── JankyBorders: active window border (replaces Hyprland's gradient border) ──
+  # ── JankyBorders: window borders ──
   services.jankyborders = {
     enable = true;
     # HiDPI: without this the border renders at 1x on the Retina display -> looks
@@ -184,9 +184,9 @@ in
     width = 2.0;                       # Hyprland border_size = 2 (sharp with hidpi)
     style = "round";                   # rounded corners matching Hyprland rounding
     order = "above";                   # border above the window -> corners visible
-    # Hyprland: col.active_border = $sky $teal 45deg ($sky=89dceb, $teal=94e2d5)
+    # Catppuccin sky to teal
     active_color = "gradient(top_left=0xff89dceb,bottom_right=0xff94e2d5)";
-    # Hyprland: col.inactive_border = rgba(45475aaa)
+    # Catppuccin surface1, alpha first
     inactive_color = "0xaa45475a";
   };
 }
