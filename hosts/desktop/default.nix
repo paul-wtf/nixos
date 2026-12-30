@@ -4,6 +4,7 @@
     ../../common
     ./hardware-configuration.nix
     ./boot.nix
+    ./nix.nix
     ./nvidia.nix
     ../../common/sddm.nix
     ./gaming.nix
