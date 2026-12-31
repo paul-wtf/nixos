@@ -3,8 +3,14 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
+  # Holding space during boot still brings up the menu.
+  boot.loader.timeout = 0;
+  boot.loader.systemd-boot.memtest86.enable = true;
 
   boot.kernelPackages = pkgs.linuxPackages_zen;
+
+  # The default (16) only allows sync; a hang needs the task dump and the OOM kill too.
+  boot.kernel.sysctl."kernel.sysrq" = 1;
 
   # USB audio DAC/interface and receiver drop out under USB autosuspend.
   boot.kernelParams = [ "usbcore.autosuspend=-1" ];
