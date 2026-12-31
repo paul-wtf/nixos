@@ -1,7 +1,7 @@
 # Off-site backup of /home on paul-desktop
 
 Date: 2026-12-31
-Status: Approved, not implemented
+Status: Implemented
 
 ## Goal
 
