@@ -304,11 +304,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798669132,
-        "narHash": "sha256-2uprgTkR1/jR4UXMDoF2zFqACVL/Z65N1o8Qc4mo3BE=",
+        "lastModified": 1798724507,
+        "narHash": "sha256-FqJC3IJKWIjWfp1qrWhSezu5RtEgqIaVCtzs49n+SeI=",
         "owner": "wildesPepega",
         "repo": "oxytide",
-        "rev": "6761011d326fabb364e0c4d405c1b97c5c64fd01",
+        "rev": "e8d23a0e6ba470af67f93af42c94d93eae74abaa",
         "type": "github"
       },
       "original": {
