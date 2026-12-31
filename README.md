@@ -32,7 +32,7 @@ NixOS, nix-darwin, and standalone Home Manager configurations.
 
 ### Setup
 
-In the box's settings in the Hetzner console, enable SSH support. Under Snapshots, enable automatic snapshots: the desktop's key can delete the repository, but not those snapshots.
+In the box's settings in the Hetzner console, enable SSH support and External Reachability, which may take a few minutes to apply. Under Snapshots, enable automatic snapshots: the desktop's key can delete the repository, but not those snapshots.
 
 Create the files in `/etc/restic`, with the box's user name in place of `uXXXXXX`:
 
@@ -54,7 +54,7 @@ Compare the printed fingerprint with the [ones Hetzner publishes](https://docs.h
 sudo cat /etc/restic/id_ed25519.pub | ssh -p 23 uXXXXXX@uXXXXXX.your-storagebox.de install-ssh-key
 ```
 
-Copy `/etc/restic/password` into the sops store. Without it the backup cannot be read.
+Copy `/etc/restic/password` into the sops store in the private `claude-memory` repo. Without it the backup cannot be read.
 
 Write the repository URL last. As long as `/etc/restic/repository` is missing, the service is skipped without an error.
 
@@ -62,12 +62,20 @@ Write the repository URL last. As long as `/etc/restic/repository` is missing, t
 sudo sh -c 'umask 077; echo "sftp://uXXXXXX@uXXXXXX.your-storagebox.de:23/restic/paul-desktop" > /etc/restic/repository'
 ```
 
-Start the first run by hand at a time that suits, because it uploads everything:
+For a new repository, create it once. The service never does this itself, so a repository that disappears fails the run instead of being replaced by an empty one.
+
+```bash
+sudo restic-home init
+```
+
+Then start the first run by hand at a time that suits, because it uploads everything:
 
 ```bash
 sudo systemctl start --no-block restic-backups-home
 journalctl -fu restic-backups-home
 ```
+
+After a reinstall there is nothing to create, and you should [restore](#restore) before the first run. Stop the timer until then with `sudo systemctl stop restic-backups-home.timer`, and start it again afterwards.
 
 ### Daily use
 
@@ -81,14 +89,19 @@ A file restic cannot read fails the run on purpose. The snapshot is still saved,
 
 ### Restore
 
+`latest` is the newest snapshot. After a loss or a reinstall, list the snapshots first and give the ID of one made before it, because a later run may have saved an empty or damaged home.
+
 On this machine, files land below `<dir>` with their full path (`<dir>/home/paul/...`):
 
 ```bash
+sudo restic-home snapshots
 sudo restic-home restore latest --target <dir> --include <path>
 ```
 
-Without this machine you need access to the box (add a key or set its password in the Hetzner console), the repository password from the sops store, and any restic binary with an SSH client:
+Without this machine you need access to the box (add a key or set its password in the Hetzner console, with External Reachability on), the repository password from the sops store, and any restic binary with an SSH client. Opening the sops store takes another enrolled device or the gpg key.
 
 ```bash
-restic -r sftp://uXXXXXX@uXXXXXX.your-storagebox.de:23/restic/paul-desktop restore latest --target <dir>
+repo=sftp://uXXXXXX@uXXXXXX.your-storagebox.de:23/restic/paul-desktop
+restic -r "$repo" snapshots
+restic -r "$repo" restore latest --target <dir>
 ```

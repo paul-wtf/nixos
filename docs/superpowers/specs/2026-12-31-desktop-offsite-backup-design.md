@@ -131,11 +131,14 @@ is already limited to.
 
 These are not expressible in the flake and belong in the PR description:
 
-1. Order the Storage Box, enable SSH access and the snapshot plan.
+1. Order the Storage Box, enable SSH support, External Reachability and the
+   snapshot plan.
 2. Create the four files under `/etc/restic` and add the public key to the
    box.
 3. Store the repository password in the sops store.
-4. Start the first run by hand.
+4. Create the repository with `restic-home init`; the service never does, so a
+   repository that disappears fails the run.
+5. Start the first run by hand.
 
 ## Acceptance
 

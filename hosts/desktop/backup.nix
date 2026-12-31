@@ -20,7 +20,7 @@ in
     repositoryFile = "/etc/restic/repository";
     passwordFile = "/etc/restic/password";
     extraOptions = [ sftpOption ];
-    initialize = true;
+    # No `initialize`: it would replace a deleted repository with an empty one and report success.
     paths = [ "/home/paul" ];
     extraBackupArgs = [
       "--one-file-system"
@@ -77,7 +77,6 @@ in
     serviceConfig = {
       Type = "oneshot";
       User = "paul";
-      TimeoutStartSec = "1h";
     };
     # The session bus is up before the notification daemon is, so sending is retried too.
     script = ''

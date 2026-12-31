@@ -196,7 +196,7 @@ sudo -A ssh-keygen -lf /etc/restic/known_hosts
 sudo -A cat /etc/restic/id_ed25519.pub
 ```
 
-The fingerprint is compared with the one Hetzner documents. Paul adds the public key to the box, enables the snapshot plan, and copies the password into the sops store in his own terminal.
+The fingerprint is compared with the one Hetzner documents. Paul enables SSH support, External Reachability and the snapshot plan, adds the public key to the box, and copies the password into the sops store in his own terminal. `ssh-keyscan` only works once the first two are on.
 
 - [ ] **Step 2: Switch, with the repository file moved aside first**
 
@@ -205,8 +205,8 @@ Expected: "condition unmet", unit not failed, no notification. Rename the file b
 
 - [ ] **Step 3: First run**
 
-Run: `sudo systemctl start --no-block restic-backups-home`, follow with `journalctl -fu restic-backups-home`.
-Expected: repository initialised, snapshot saved, forget and check run, unit ends `inactive (dead)` with status 0. While it runs: `top` shows restic at idle priority and the desktop stays responsive (Paul's judgement).
+Run: `sudo restic-home init` (once; the service does not create the repository), then `sudo systemctl start --no-block restic-backups-home`, follow with `journalctl -fu restic-backups-home`.
+Expected: snapshot saved, forget and check run, unit ends `inactive (dead)` with status 0. While it runs: `top` shows restic at idle priority and the desktop stays responsive (Paul's judgement).
 
 - [ ] **Step 4: Snapshot and timer**
 
