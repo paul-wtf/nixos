@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 let
-  sftpOption = "sftp.args='-i /etc/restic/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/etc/restic/known_hosts -o StrictHostKeyChecking=yes'";
+  # ServerAlive: a connection that dies silently would otherwise hang the run, and every later one, without a failure.
+  sftpOption = "sftp.args='-i /etc/restic/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/etc/restic/known_hosts -o StrictHostKeyChecking=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=3'";
   restic = "${lib.getExe config.services.restic.backups.home.package} -o ${sftpOption}";
 
   # Not a timer of its own: two services on one repository collide on restic's exclusive lock.
