@@ -2,6 +2,8 @@
 {
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 10;
+  # The editor lets anyone at the keyboard append init=/bin/sh and get a root shell.
+  boot.loader.systemd-boot.editor = false;
   boot.loader.efi.canTouchEfiVariables = true;
   # Holding space during boot still brings up the menu.
   boot.loader.timeout = 0;
