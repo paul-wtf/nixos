@@ -1,6 +1,6 @@
 { config, pkgs, ... }:
 let
-  players = "oxytide,tidal-hifi,%any";
+  players = "oxytide,%any";
 
   # Prints the path of the cached cover, or nothing (hyprlock then draws no image).
   cover = pkgs.writeShellScript "lock-cover" ''

@@ -1,19 +1,5 @@
-{ pkgs, tidaluna, oxytide, llm-agents, ... }:
+{ pkgs, oxytide, llm-agents, ... }:
 let
-  # tidal-hifi (TidaLuna) wrapped to pin Electron's safeStorage to
-  # gnome-libsecret. Otherwise 'auto' picks a backend inconsistently under
-  # Hyprland, luna-trust-store.enc cannot be decrypted and TidaLuna asks for
-  # plugin permissions again on EVERY start. Requires an unlocked
-  # gnome-keyring (see common/sddm.nix).
-  tidal-hifi = pkgs.symlinkJoin {
-    name = "tidal-hifi-gnome-libsecret";
-    paths = [ tidaluna.packages.${pkgs.stdenv.hostPlatform.system}.default ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/tidal-hifi --add-flags "--password-store=gnome-libsecret"
-    '';
-  };
-
   # buildFHSEnv does not forward /etc/egl into the sandbox; also pin safeStorage
   # to gnome-libsecret so the sign-in survives a restart.
   claude-desktop = pkgs.symlinkJoin {
@@ -50,7 +36,6 @@ in
   # single source, not here.
   environment.systemPackages = with pkgs; [
     htop
-    tidal-hifi
     claude-desktop
     pavucontrol
     grimblast
