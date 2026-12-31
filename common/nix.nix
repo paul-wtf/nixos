@@ -19,7 +19,7 @@
     clean = {
       enable = true;
       dates = "weekly";
-      extraArgs = "--keep-since 30d --keep 5";
+      extraArgs = "--keep-since 7d --keep 5";
     };
   };
 }
