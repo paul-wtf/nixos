@@ -13,9 +13,9 @@
   services.displayManager.defaultSession = "hyprland-uwsm";
 
   # gnome-keyring as secret service (org.freedesktop.secrets), unlocked
-  # automatically with the login password at login. tidal-hifi
-  # (--password-store=gnome-libsecret) needs this, otherwise TidaLuna asks
-  # for plugin permissions again on every start.
+  # automatically with the login password at login. The Electron apps started
+  # with --password-store=gnome-libsecret (common/programs.nix) need this to
+  # keep their sign-in.
   services.gnome.gnome-keyring.enable = true;
   security.pam.services.sddm.enableGnomeKeyring = true;
 

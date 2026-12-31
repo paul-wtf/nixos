@@ -1,7 +1,6 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    tidaluna.url = "github:Inrixia/TidaLuna";
     # ALSA and GL load the system's plugins into the process, so its glibc must
     # not be older than the system's.
     oxytide = {
@@ -65,7 +64,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
-  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, tidaluna, oxytide, nixcord, catppuccin, humanizer, antialgorithm, ai-studio-skill, taste-skill, llm-agents, ... }:
+  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, oxytide, nixcord, catppuccin, humanizer, antialgorithm, ai-studio-skill, taste-skill, llm-agents, ... }:
   let
     claudeSkills = { inherit antialgorithm ai-studio-skill taste-skill; };
     hmDefaults = {
@@ -75,7 +74,7 @@
       home-manager.backupFileExtension = "hm-bak";
     };
     mkHost = host: nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit nixpkgs tidaluna oxytide catppuccin streamcontroller-tidal llm-agents; };
+      specialArgs = { inherit nixpkgs oxytide catppuccin streamcontroller-tidal llm-agents; };
       modules = [
         { nixpkgs.hostPlatform = "x86_64-linux"; }
         ./hosts/${host}
@@ -89,7 +88,7 @@
       ];
     };
     mkDarwin = host: nix-darwin.lib.darwinSystem {
-      specialArgs = { inherit tidaluna oxytide; };
+      specialArgs = { inherit oxytide; };
       modules = [
         ./hosts/${host}
         home-manager.darwinModules.home-manager
