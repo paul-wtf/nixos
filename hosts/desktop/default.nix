@@ -22,6 +22,7 @@
     ./xeneon-edge.nix
     ./gsr-web-overlay
     ./wireguard.nix
+    ./backup.nix
   ];
 
   home-manager.users.paul.imports =
