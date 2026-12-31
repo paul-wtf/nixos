@@ -19,6 +19,9 @@
 
   networking.networkmanager.enable = true;
 
+  # A crashed game leaves a dump of about 500 MB.
+  systemd.coredump.settings.Coredump.MaxUse = "1G";
+
   services.openssh = {
     enable = true;
     settings = {
