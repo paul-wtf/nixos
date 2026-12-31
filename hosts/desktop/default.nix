@@ -44,6 +44,8 @@
     ui.enable = true;
   };
 
+  services.fwupd.enable = true;
+
   networking.hostName = "paul-desktop";
 
   # Minecraft (25565) for other NetBird peers only -- scoped to wt0 so the
