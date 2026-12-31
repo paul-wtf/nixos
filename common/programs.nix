@@ -94,6 +94,8 @@ in
   programs.kdeconnect.enable = true;
   programs.nix-ld.enable = true;
   programs.fish.enable = true;
+  # Carapace handles completions (home/program-configs/shared/fish.nix).
+  programs.fish.generateCompletions = false;
   programs.nano.enable = false;
   programs.git.enable = true;
 }
