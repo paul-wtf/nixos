@@ -4,7 +4,8 @@ let
   # updates come through nixpkgs.
   codegraph = pkgs.symlinkJoin {
     name = "codegraph-${pkgs.codegraph.version}";
-    paths = [ pkgs.codegraph ];
+    # CodeGraph refuses Node 25 and later (colbymchenry/codegraph#81).
+    paths = [ (pkgs.codegraph.override { nodejs-slim = pkgs.nodejs-slim_24; }) ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = "wrapProgram $out/bin/codegraph --set DO_NOT_TRACK 1";
     meta.mainProgram = "codegraph";
