@@ -29,6 +29,9 @@ let
     @define-color sidebar_bg_color ${panel};
     @define-color sidebar_fg_color ${fg};
     @define-color sidebar_backdrop_color ${panel};
+    @define-color secondary_sidebar_bg_color ${panel};
+    @define-color secondary_sidebar_fg_color ${fg};
+    @define-color secondary_sidebar_backdrop_color ${panel};
     @define-color card_bg_color ${surface};
     @define-color card_fg_color ${fg};
     @define-color dialog_bg_color ${panel};
