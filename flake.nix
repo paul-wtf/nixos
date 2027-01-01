@@ -83,7 +83,7 @@
         home-manager.nixosModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin-tmux palette humanizer claudeSkills llm-agents; };
+          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin-tmux palette humanizer claudeSkills llm-agents oxytide; };
           home-manager.users.paul = import ./home/home-linux.nix;
         }
       ];
@@ -95,7 +95,7 @@
         home-manager.darwinModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit catppuccin-tmux palette humanizer claudeSkills nixcord llm-agents; };
+          home-manager.extraSpecialArgs = { inherit catppuccin-tmux palette humanizer claudeSkills nixcord llm-agents oxytide; };
           home-manager.users.paulweber = import ./home/home-darwin.nix;
         }
       ];
