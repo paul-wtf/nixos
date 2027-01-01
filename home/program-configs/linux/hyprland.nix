@@ -5,7 +5,7 @@ let
 
   tesseract = pkgs.tesseract.override { enableLanguages = [ "deu" "eng" ]; };
 
-  rishot = pkgs.callPackage ./rishot.nix { inherit tesseract; };
+  rishot = pkgs.callPackage ./rishot.nix { inherit tesseract palette; };
 
   screenshot = pkgs.writeShellApplication {
     name = "screenshot";

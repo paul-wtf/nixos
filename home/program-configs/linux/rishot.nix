@@ -12,6 +12,7 @@
   wl-clipboard,
   xdg-utils,
   zbar,
+  palette,
 }:
 
 stdenvNoCC.mkDerivation {
@@ -40,6 +41,8 @@ stdenvNoCC.mkDerivation {
       --replace-fail 'if command -v cliphist >/dev/null 2>&1; then ' 'if false; then '
     substituteInPlace src/Toolbar.qml \
       --replace-fail 'icon: "upload"' 'icon: "upload"; visible: false'
+    substituteInPlace src/Singletons/Theme.qml \
+      --replace-fail '@onAccent@' '${palette.hex.onAccent}'
   '';
 
   installPhase = ''
