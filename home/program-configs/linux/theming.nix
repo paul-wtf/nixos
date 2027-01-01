@@ -65,7 +65,8 @@ let
     Text = palette.fg;
     BrightText = palette.fg;
     ButtonText = palette.fg;
-    Base = palette.bg;
+    # Not bg: Fusion would lose empty checkboxes, radios and fields on the window.
+    Base = palette.surface;
     Window = palette.bg;
     Shadow = palette.bg;
     Highlight = palette.accent;
