@@ -81,11 +81,11 @@ let
   };
 
   qtDisabledColors = qtColors // {
-    WindowText = palette.base0F;
-    Text = palette.base0F;
-    ButtonText = palette.base0F;
-    BrightText = palette.base0F;
-    ToolTipText = palette.base0F;
+    WindowText = palette.base0D;
+    Text = palette.base0D;
+    ButtonText = palette.base0D;
+    BrightText = palette.base0D;
+    ToolTipText = palette.base0D;
   };
 
   qtColorScheme =
