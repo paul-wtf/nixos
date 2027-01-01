@@ -61,26 +61,6 @@
         "type": "github"
       }
     },
-    "catppuccin": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798302968,
-        "narHash": "sha256-jUxMUQjLVcKN42dlJ9asKGbQRe0zuuQEWRxLEMNJtic=",
-        "owner": "catppuccin",
-        "repo": "nix",
-        "rev": "866d2ed4c1f72c0ace53edfbfbc970971c635c70",
-        "type": "github"
-      },
-      "original": {
-        "owner": "catppuccin",
-        "repo": "nix",
-        "type": "github"
-      }
-    },
     "catppuccin-tmux": {
       "flake": false,
       "locked": {
@@ -337,7 +317,6 @@
       "inputs": {
         "ai-studio-skill": "ai-studio-skill",
         "antialgorithm": "antialgorithm",
-        "catppuccin": "catppuccin",
         "catppuccin-tmux": "catppuccin-tmux",
         "disko": "disko",
         "dotfiles": "dotfiles",

@@ -108,17 +108,6 @@ let
   };
 in
 {
-  catppuccin = {
-    cursors.enable = false;
-    hyprland.enable = false;
-    # hyprlock is themed manually in linux/hyprlock.nix.
-    hyprlock.enable = false;
-
-    gtk.icon.enable = false;
-
-    kvantum.enable = false;
-  };
-
   qt = {
     enable = true;
     platformTheme.name = "qtct";

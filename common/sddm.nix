@@ -1,4 +1,4 @@
-{ lib, pkgs, catppuccin, palette, ... }:
+{ lib, pkgs, palette, ... }:
 let
   # The theme has no color options, so its Mocha values are rewritten.
   recolor = with palette.hex; {
@@ -48,8 +48,6 @@ let
   });
 in
 {
-  imports = [ catppuccin.nixosModules.catppuccin ];
-
   # X11 greeter by default (reliable on NVIDIA); AMD-only hosts can override to
   # Wayland. Hyprland itself still starts as a Wayland session either way.
   services.xserver.enable = lib.mkDefault true;
@@ -75,14 +73,6 @@ in
   # the SSH part is disabled. The SSH agent is gpg-agent, run by home-manager
   # (services.gpg-agent) in home/program-configs/linux/gpg-agent.nix.
   services.gnome.gcr-ssh-agent.enable = false;
-
-  catppuccin = {
-    enable = true;
-    flavor = "mocha";
-    accent = "teal";
-    sddm.enable = false;
-    tty.enable = false;
-  };
 
   # qtsvg puts Qt's SVG plugins into the system profile for the session; the
   # theme package does not propagate them there.

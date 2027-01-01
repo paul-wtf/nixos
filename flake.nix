@@ -15,10 +15,6 @@
       inputs.home-manager.follows = "home-manager";
       inputs.nix-darwin.follows = "nix-darwin";
     };
-    catppuccin = {
-      url = "github:catppuccin/nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     catppuccin-tmux = {
       url = "github:catppuccin/tmux";
       flake = false;
@@ -68,7 +64,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
-  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, oxytide, nixcord, catppuccin, catppuccin-tmux, humanizer, antialgorithm, ai-studio-skill, taste-skill, llm-agents, ... }:
+  outputs = { self, nixpkgs, home-manager, nix-darwin, disko, dotfiles, rodecaster-volume-bridge, streamcontroller-tidal, oxytide, nixcord, catppuccin-tmux, humanizer, antialgorithm, ai-studio-skill, taste-skill, llm-agents, ... }:
   let
     claudeSkills = { inherit antialgorithm ai-studio-skill taste-skill; };
     palette = import ./palette.nix { inherit (nixpkgs) lib; };
@@ -79,7 +75,7 @@
       home-manager.backupFileExtension = "hm-bak";
     };
     mkHost = host: nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit nixpkgs oxytide catppuccin palette streamcontroller-tidal llm-agents; };
+      specialArgs = { inherit nixpkgs oxytide palette streamcontroller-tidal llm-agents; };
       modules = [
         { nixpkgs.hostPlatform = "x86_64-linux"; }
         ./hosts/${host}
@@ -87,8 +83,8 @@
         home-manager.nixosModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin catppuccin-tmux palette humanizer claudeSkills llm-agents; };
-          home-manager.users.paul = import ./home/home-linux.nix;
+          home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin-tmux palette humanizer claudeSkills llm-agents; };
+          home-manager.users.paul =import ./home/home-linux.nix;
         }
       ];
     };
@@ -99,7 +95,7 @@
         home-manager.darwinModules.home-manager
         hmDefaults
         {
-          home-manager.extraSpecialArgs = { inherit catppuccin catppuccin-tmux palette humanizer claudeSkills nixcord llm-agents; };
+          home-manager.extraSpecialArgs = { inherit catppuccin-tmux palette humanizer claudeSkills nixcord llm-agents; };
           home-manager.users.paulweber = import ./home/home-darwin.nix;
         }
       ];
@@ -118,7 +114,7 @@
 
     homeConfigurations."paul@devpod" = home-manager.lib.homeManagerConfiguration {
       pkgs = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };
-      extraSpecialArgs = { inherit catppuccin catppuccin-tmux palette humanizer claudeSkills llm-agents; };
+      extraSpecialArgs = { inherit catppuccin-tmux palette humanizer claudeSkills llm-agents; };
       modules = [ ./home/home-devpod.nix ];
     };
 
