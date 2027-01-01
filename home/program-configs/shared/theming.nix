@@ -18,5 +18,7 @@
     delta.enable = false;
     eza.enable = false;
     starship.enable = false;
+    thunderbird.enable = false;
+    brave.enable = false;
   };
 }

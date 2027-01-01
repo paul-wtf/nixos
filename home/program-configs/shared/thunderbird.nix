@@ -1,19 +1,13 @@
 { ... }:
 {
-  # Accounts are set up by hand in the app; Nix only provides the client
-  # and the Catppuccin theme.
+  # Accounts are set up by hand in the app; Nix only provides the client.
   programs.thunderbird = {
     enable = true;
     profiles.default = {
       isDefault = true;
       settings = {
-        # Sideloaded extensions (the Catppuccin theme) start disabled otherwise.
-        "extensions.autoDisableScopes" = 0;
-        # Gecko ID from the manifest of catppuccin's mocha-teal .xpi.
-        "extensions.activeThemeID" = "{afbc8f52-40b6-52c1-aaaa-d40bb52dce6e}";
+        "extensions.activeThemeID" = "thunderbird-compact-dark@mozilla.org";
       };
     };
   };
-
-  catppuccin.thunderbird.profile = "default";
 }
