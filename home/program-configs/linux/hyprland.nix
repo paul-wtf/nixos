@@ -177,7 +177,7 @@ in
           active_opacity = 1.0;
           inactive_opacity = 1.0;
           shadow = { enabled = true; range = 4; render_power = 3; color = rgba palette.bg "ee"; };
-          blur = { enabled = true; size = 6; passes = 2; vibrancy = 0.1696; new_optimizations = true; };
+          blur = { enabled = true; size = 6; passes = 3; vibrancy = 0.1696; new_optimizations = true; };
           motion_blur = { enabled = true; samples = 7; };
         };
 
