@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, pkgs, palette, ... }:
 let
   players = "oxytide,%any";
 
@@ -26,8 +26,7 @@ let
   '';
 in
 {
-  # Lockscreen in Catppuccin Mocha with the shell's accent (themed manually,
-  # catppuccin.hyprlock is off). Background is the blurred system wallpaper.
+  # Lockscreen with the shell's accent. Background is the blurred system wallpaper.
   # Authentication needs the PAM service from common/hyprlock.nix.
   # Lock via Super+L (keybind in hypr/binds.lua).
   programs.hyprlock = {
@@ -35,8 +34,8 @@ in
 
     settings = {
       # Quickshell writes its accent into the sourced file. Without the file
-      # hyprlock only logs the failed source and keeps this teal.
-      "$accent" = "rgb(94e2d5)";
+      # hyprlock only logs the failed source and keeps this value.
+      "$accent" = "rgb(${palette.accent})";
       source = "~/.local/state/quickshell/accent-hyprlock.conf";
 
       general = {
@@ -48,7 +47,7 @@ in
       background = [{
         # Quickshell's Theme.qml links this to the wallpaper.
         path = "${config.home.homeDirectory}/.local/state/quickshell/wallpaper.png";
-        color = "rgb(1e1e2e)";
+        color = "rgb(${palette.bg})";
         blur_passes = 3;
         blur_size = 8;
         brightness = 0.75;
@@ -72,10 +71,10 @@ in
         fade_on_empty = false;
 
         outer_color = "$accent";
-        inner_color = "rgb(1e1e2e)";   # base
-        font_color  = "rgb(cdd6f4)";   # text
-        check_color = "rgb(89b4fa)";   # blue while checking
-        fail_color  = "rgb(f38ba8)";   # red on failure
+        inner_color = "rgb(${palette.panel})";
+        font_color  = "rgb(${palette.fg})";
+        check_color = "rgb(${palette.base09})";
+        fail_color  = "rgb(${palette.alert})";
 
         placeholder_text = "󰌾  Locked";
         fail_text = "󰗠  Wrong ($ATTEMPTS)";
@@ -98,7 +97,7 @@ in
           valign = "center";
           shadow_passes = 3;
           shadow_size = 8;
-          shadow_color = "rgba(0,0,0,0.6)";
+          shadow_color = "rgba(${palette.bg}99)";
         }
         # Date
         {
@@ -106,7 +105,7 @@ in
           text = ''cmd[update:60000] date +"%A, %-d. %B"'';
           font_family = "JetBrainsMono Nerd Font";
           font_size = 20;
-          color = "rgb(a6adc8)";
+          color = "rgb(${palette.dim})";
           position = "0, 95";
           halign = "center";
           valign = "center";
@@ -128,7 +127,7 @@ in
           text = ''cmd[update:5000] cap=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); [ -n "$cap" ] && echo "󰁹  $cap%"'';
           font_family = "JetBrainsMono Nerd Font";
           font_size = 15;
-          color = "rgb(a6adc8)";
+          color = "rgb(${palette.dim})";
           position = "0, 55";
           halign = "center";
           valign = "bottom";
@@ -139,7 +138,7 @@ in
           text = ''cmd[update:2000] a=$(playerctl -p ${players} metadata artist 2>/dev/null); t=$(playerctl -p ${players} metadata title 2>/dev/null); [ -n "$t" ] && echo "''${a:+$a · }$t"'';
           font_family = "JetBrainsMono Nerd Font";
           font_size = 14;
-          color = "rgb(cdd6f4)";
+          color = "rgb(${palette.fg})";
           position = "0, 105";
           halign = "center";
           valign = "bottom";

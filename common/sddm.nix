@@ -33,5 +33,6 @@
     flavor = "mocha";
     accent = "teal";
     sddm.enable = true;
+    tty.enable = false;
   };
 }
