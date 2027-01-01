@@ -71,7 +71,8 @@ in
           set -g @thm_peach "${hex.alert}"
           set -g @thm_yellow "${hex.warn}"
           set -g @thm_green "${hex.base08}"
-          set -g @thm_teal "${hex.base08}"
+          # The plugin's accent, e.g. for messages and the command prompt
+          set -g @thm_teal "${hex.fg}"
 
           set -g @catppuccin_flavor 'mocha'
           # ── Powerline status line ───────────────────────────────────────
@@ -83,7 +84,7 @@ in
 
           # Module colors. The plugin builds its modules while it loads, so
           # these have to be set before. The session color stays unexpanded to
-          # turn red while the prefix is active.
+          # turn to the alert color while the prefix is active.
           set -g @catppuccin_session_color "#{?client_prefix,#{E:@thm_red},#{E:@thm_fg}}"
           set -gF @catppuccin_application_color "#{E:@thm_blue}"
           set -gF @catppuccin_directory_color "#{E:@thm_yellow}"
@@ -122,8 +123,6 @@ in
       }
     ];
 
-    # Lands AFTER the plugin load in the tmux.conf — necessary because the
-    # @catppuccin_status_* modules only exist after the plugin has run.
     extraConfig = ''
       set -ga terminal-overrides ",xterm-kitty:Tc"
       set -ga terminal-overrides ",xterm-256color:RGB"
