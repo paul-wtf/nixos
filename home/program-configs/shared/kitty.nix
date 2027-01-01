@@ -33,6 +33,13 @@
       url_color = dim;
       active_border_color = accent;
       inactive_border_color = surface;
+      bell_border_color = warn;
+      mark1_foreground = bg;
+      mark1_background = base08;
+      mark2_foreground = bg;
+      mark2_background = warn;
+      mark3_foreground = bg;
+      mark3_background = alert;
       active_tab_foreground = onAccent;
       active_tab_background = accent;
       inactive_tab_foreground = dim;

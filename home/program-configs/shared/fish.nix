@@ -22,6 +22,15 @@
       set -g fish_color_autosuggestion ${muted}
       set -g fish_color_operator ${base0C}
       set -g fish_color_escape ${base0C}
+      set -g fish_color_gray ${muted}
+      set -g fish_color_cancel ${base08}
+      set -g fish_color_status ${base08}
+      set -g fish_color_cwd ${base0A}
+      set -g fish_color_user ${base08}
+      set -g fish_color_host ${fg}
+      set -g fish_color_host_remote ${base0B}
+      set -g fish_pager_color_prefix ${base0C}
+      set -g fish_pager_color_completion ${fg}
       set -g fish_color_selection --background=${surface}
       set -g fish_color_search_match --background=${surface}
       set -g fish_pager_color_description ${dim}
@@ -77,6 +86,8 @@
       spinner = dim;
       header = base08;
       border = line;
+      label = fg;
+      "selected-bg" = line;
     };
   };
 
