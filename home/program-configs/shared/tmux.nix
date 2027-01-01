@@ -78,8 +78,17 @@ in
           # Arrow separators (slanted = classic powerline arrow)
           set -g @catppuccin_window_status_style 'slanted'
 
-          # Active window: text color as accent
-          set -g @catppuccin_window_current_background "#{@thm_fg}"
+          # Active window: number block in the text color as accent
+          set -g @catppuccin_window_current_number_color "#{@thm_fg}"
+
+          # Module colors. The plugin builds its modules while it loads, so
+          # these have to be set before. The session color stays unexpanded to
+          # turn red while the prefix is active.
+          set -g @catppuccin_session_color "#{?client_prefix,#{E:@thm_red},#{E:@thm_fg}}"
+          set -gF @catppuccin_application_color "#{E:@thm_blue}"
+          set -gF @catppuccin_directory_color "#{E:@thm_yellow}"
+          set -gF @catppuccin_host_color "#{E:@thm_green}"
+          set -gF @catppuccin_date_time_color "#{E:@thm_mauve}"
 
           # Date format: weekday + day.month + time
           set -g @catppuccin_date_time_text    "  %a %d.%m %H:%M "
@@ -140,19 +149,12 @@ in
       }
 
       # ── Assemble the status bar after the plugin ───────────────────
-      # Colorful module colors — with -F for format expansion
-      set -gF @catppuccin_session_color "#{E:@thm_fg}"
-      set -gF @catppuccin_application_color "#{E:@thm_blue}"
-      set -gF @catppuccin_directory_color "#{E:@thm_yellow}"
-      set -gF @catppuccin_host_color "#{E:@thm_green}"
-      set -gF @catppuccin_date_time_color "#{E:@thm_mauve}"
-
       set -g status-left-length 100
       set -g status-right-length 100
 
       set -g status-left ""
-      # Mask the left separator of the session block by forcing bg to the accent
-      set -ag status-left "#[bg=#{E:@thm_fg}]#{E:@catppuccin_status_session}"
+      # Mask the left separator of the session block with the block's own color
+      set -ag status-left "#[bg=#{E:@catppuccin_session_color}]#{E:@catppuccin_status_session}"
 
       set -g status-right ""
       set -ag status-right "#{E:@catppuccin_status_application}"
