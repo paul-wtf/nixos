@@ -73,7 +73,7 @@ in
         outer_color = "$accent";
         inner_color = "rgb(${palette.panel})";
         font_color  = "rgb(${palette.fg})";
-        check_color = "rgb(${palette.base09})";
+        check_color = "rgb(${palette.base08})";
         fail_color  = "rgb(${palette.alert})";
 
         placeholder_text = "󰌾  Locked";
