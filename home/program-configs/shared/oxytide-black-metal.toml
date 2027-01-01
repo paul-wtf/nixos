@@ -1,0 +1,214 @@
+format = 2
+name = "Black Metal"
+author = "paul_wtf"
+description = "The cover is the only light. The song stands below it, the library beside it."
+
+[fonts]
+text = { family = "Onest", weight = 400 }
+strong = { family = "Onest", weight = 600 }
+display = { family = "Onest", weight = 700 }
+
+[shape]
+radius = 0
+gap = 0
+border = 0
+
+[main]
+background = "dark"
+columns = ["clamp(280, 34vw, 58vh)", "1fr", "auto"]
+rows = ["1fr"]
+layout = "song page queue"
+
+[main.song]
+click = "detail"
+columns = ["1fr"]
+rows = ["clamp(280, 34vw, 58vh)", "10vh", "auto", "1fr", "20", "64"]
+layout = """
+cover
+title
+artist
+lyrics
+seek
+controls
+"""
+
+[main.title]
+font = "display"
+size = "fit"
+padding = ["2.5vh", "36", "0", "36"]
+
+[main.artist]
+size = 18
+padding = ["0", "36"]
+
+[main.lyrics]
+style = "column"
+padding = ["2vh", "0"]
+
+[main.seek]
+color = "accent"
+padding = ["0", "36"]
+
+[main.controls]
+style = "plain"
+align = "center"
+buttons = ["shuffle", "previous", "play", "next", "repeat", "like", "volume", "queue", "detail"]
+
+[main.page]
+padding = ["3vh", "2.5vw", "0", "2.5vw"]
+columns = ["190", "1fr"]
+column_gap = "2.5vw"
+rows = ["1fr"]
+layout = "nav content"
+
+[main.nav]
+style = "text"
+show = ["home", "search", "playlists", "mixes", "artists", "settings", "library"]
+
+[main.content]
+rows = "text"
+size = 40
+
+[main.queue]
+background = "panel"
+padding = ["3vh", "16"]
+
+[[main.narrow]]
+below = 1000
+columns = ["1fr"]
+rows = ["1fr", "16", "72"]
+layout = """
+page-small
+seek-small
+bar
+"""
+
+[main.seek-small]
+style = "line"
+color = "accent"
+
+[main.page-small]
+padding = ["12", "16", "0", "16"]
+columns = ["1fr", "44"]
+column_gap = 8
+rows = ["44", "1fr"]
+row_gap = 8
+layout = """
+search  settings
+content content
+"""
+
+[main.bar]
+background = "panel"
+click = "detail"
+drag = "seek"
+columns = ["72", "clamp(110, 28%, 260)", "1fr"]
+column_gap = 12
+rows = ["1fr"]
+layout = "cover-small names controls-small"
+
+[main.names]
+columns = ["1fr"]
+rows = ["auto", "auto"]
+valign = "center"
+layout = """
+title-small
+artist-small
+"""
+
+[main.controls-small]
+style = "plain"
+align = "end"
+padding = ["0", "12", "0", "0"]
+buttons = ["previous", "play", "next", "like", "queue", "volume", "shuffle", "repeat"]
+
+[detail]
+background = "dark"
+padding = ["4vh", "3vw", "2vh", "3vw"]
+columns = ["1fr", "auto", "auto"]
+column_gap = 10
+rows = ["38", "1fr", "12vh", "24", "64"]
+layout = """
+status tabs   close
+cover  cover  cover
+lyrics lyrics lyrics
+seek   seek   seek
+foot   foot   foot
+"""
+
+[detail.status]
+show = ["quality", "rate", "crossfade", "jam"]
+color = "text_dim"
+size = 13
+
+[detail.tabs]
+style = "drawer"
+
+[detail.cover]
+effects = true
+align = "center"
+
+[detail.lyrics]
+style = "line"
+font = "strong"
+size = 34
+align = "center"
+
+[detail.seek]
+style = "line"
+color = "accent"
+
+[detail.foot]
+columns = ["1fr", "auto", "1fr"]
+column_gap = 16
+rows = ["1fr"]
+layout = "names controls time"
+
+[detail.names]
+columns = ["1fr"]
+rows = ["auto", "auto"]
+valign = "center"
+layout = """
+title
+artist
+"""
+
+[detail.title]
+size = 24
+
+[detail.artist]
+size = 15
+
+[detail.time]
+size = 16
+align = "end"
+
+[detail.controls]
+style = "plain"
+align = "center"
+buttons = ["shuffle", "previous", "play", "next", "repeat", "like", "volume", "queue"]
+
+[[detail.narrow]]
+below = 1000
+rows = ["38", "1fr", "72", "24", "44", "48"]
+layout = """
+title-small  tabs         close
+cover        cover        cover
+lyrics-small lyrics-small lyrics-small
+seek         seek         seek
+time-small   time-small   time-small
+controls     controls     controls
+"""
+
+[detail.title-small]
+size = 18
+
+[detail.time-small]
+size = 14
+align = "center"
+
+[detail.lyrics-small]
+style = "line"
+font = "strong"
+size = 20
+align = "center"
