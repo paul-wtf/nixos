@@ -400,8 +400,14 @@ in
         end
         restyle({ "DiffAdd" }, { bg = mix("${palette.hex.base0B}", 0.2) })
         restyle({ "DiffDelete" }, { bg = mix("${palette.hex.base08}", 0.35) })
-        restyle({ "DiffChange" }, { bg = "${palette.hex.panel}" })
-        restyle({ "DiffText" }, { bg = "${palette.hex.surface}", bold = true })
+        restyle({ "DiffChange" }, { bg = "${palette.hex.surface}" })
+        -- With a text color, because comments have the same gray as the fill.
+        restyle({ "DiffText", "Visual" },
+          { fg = "${palette.hex.fg}", bg = "${palette.hex.line}", bold = true })
+        restyle({ "BlinkCmpMenuSelection" }, { bg = "${palette.hex.line}" })
+        -- Snacks links this to Visual, but git marks on the row keep the comment gray.
+        vim.api.nvim_set_hl(0, "SnacksPickerListCursorLine",
+          { fg = "${palette.hex.fg}", bg = "${palette.hex.surface}", bold = true })
         vim.api.nvim_set_hl(0, "DiffTextAdd", { link = "DiffText" })
         restyle({ "DiffviewDiffDelete", "DiffviewDiffAddAsDelete" },
           { bg = vim.api.nvim_get_hl(0, { name = "DiffDelete" }).bg })
@@ -410,7 +416,10 @@ in
         restyle({ "LineNr" }, { fg = "${palette.hex.muted}" })
         restyle({ "VertSplit", "WinSeparator" }, { fg = "${palette.hex.line}" })
         restyle({ "Comment", "Conditional", "TSConditional" }, { italic = true })
-        restyle({ "Visual", "PmenuSel" }, { bold = true })
+        restyle({ "PmenuSel" }, { bold = true })
+        -- base16 draws warnings in a gray between info and hint.
+        restyle({ "DiagnosticWarn", "WarningMsg" }, { fg = "${palette.hex.base0A}" })
+        restyle({ "DiagnosticUnderlineWarn" }, { sp = "${palette.hex.base0A}" })
         -- base16 leaves these undefined, so Neovim's and the plugins' own colors would show.
         for target, groups in pairs({
           DiffAdded = { "Added", "DiagnosticOk", "NeotestPassed" },
