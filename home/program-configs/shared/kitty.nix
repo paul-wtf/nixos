@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, palette, ... }:
 {
   programs.kitty = {
     enable = true;
@@ -23,7 +23,39 @@
       cursor_trail = 3;
       cursor_trail_decay = "0.1 0.4";
       cursor_trail_start_threshold = 0;
-    };
+    } // (with palette.hex; {
+      background = bg;
+      foreground = fg;
+      cursor = fg;
+      cursor_text_color = bg;
+      selection_background = line;
+      selection_foreground = fg;
+      url_color = dim;
+      active_border_color = accent;
+      inactive_border_color = surface;
+      active_tab_foreground = onAccent;
+      active_tab_background = accent;
+      inactive_tab_foreground = dim;
+      inactive_tab_background = panel;
+      tab_bar_background = bg;
+
+      color0 = base00;
+      color1 = base08;
+      color2 = base0B;
+      color3 = base0A;
+      color4 = base0D;
+      color5 = base0E;
+      color6 = base0C;
+      color7 = base05;
+      color8 = muted;
+      color9 = base08;
+      color10 = base0B;
+      color11 = base0A;
+      color12 = base0D;
+      color13 = base0E;
+      color14 = base0C;
+      color15 = base07;
+    });
 
     # macOS: skhd passes alt+shift+q through to kitty (yabai cannot close
     # windows without a close button), kitty closes the OS window itself.

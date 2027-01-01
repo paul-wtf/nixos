@@ -1,4 +1,4 @@
-{ ... }:
+{ palette, ... }:
 {
   programs.git = {
     enable = true;
@@ -28,5 +28,15 @@
   programs.delta = {
     enable = true;
     enableGitIntegration = true;
+    options = with palette.hex; {
+      syntax-theme = "base16";
+      minus-style = "${base08} ${panel}";
+      plus-style = "${base0B} ${panel}";
+      minus-emph-style = "${base08} ${surface}";
+      plus-emph-style = "${base0B} ${surface}";
+      line-numbers-minus-style = base08;
+      line-numbers-plus-style = base0B;
+      file-style = "${fg} bold";
+    };
   };
 }
