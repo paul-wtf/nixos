@@ -1,13 +1,8 @@
-{ lib, oxytide, palette, pkgs, ... }:
+{ lib, palette, pkgs, ... }:
 let
   inherit (palette) hex;
 
-  # Oxytide has no import for themes, so Flood's layout is taken from its source.
-  flood = lib.importTOML "${oxytide}/src/theme/flood.toml";
-
-  theme = flood // {
-    name = "Black Metal";
-    description = "Flood in the colors of ${palette.name}.";
+  theme = lib.importTOML ./oxytide-black-metal.toml // {
     colors = {
       source = "fixed";
       recipe = "duo";
@@ -16,7 +11,7 @@ let
       light = hex.fg;
       text_dim = hex.dim;
       text_weak = hex.base0D;
-      accent = hex.accent;
+      accent = hex.alert;
       accent_dim = hex.line;
       on_accent = hex.onAccent;
       panel = hex.panel;
