@@ -666,6 +666,10 @@ in
             provider = "snacks",
             split_side = "right",
             split_width_percentage = 0.40,
+            -- Snacks maps Normal to its float color, which would cover the transparent ground.
+            snacks_win_opts = {
+              wo = { winhighlight = "WinBar:SnacksWinBar,WinBarNC:SnacksWinBarNC,WinSeparator:SnacksWinSeparator" },
+            },
           },
         })
         require("which-key").add({
