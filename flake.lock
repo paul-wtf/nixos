@@ -81,6 +81,22 @@
         "type": "github"
       }
     },
+    "catppuccin-tmux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792069074,
+        "narHash": "sha256-BIuMmx+UQR3pX692yRYQprpnSYxnusmydHUOVSnbTIU=",
+        "owner": "catppuccin",
+        "repo": "tmux",
+        "rev": "32d0a8d95d562dd064a62a09d41af136561ae659",
+        "type": "github"
+      },
+      "original": {
+        "owner": "catppuccin",
+        "repo": "tmux",
+        "type": "github"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -322,6 +338,7 @@
         "ai-studio-skill": "ai-studio-skill",
         "antialgorithm": "antialgorithm",
         "catppuccin": "catppuccin",
+        "catppuccin-tmux": "catppuccin-tmux",
         "disko": "disko",
         "dotfiles": "dotfiles",
         "home-manager": "home-manager",

@@ -20,5 +20,6 @@
     starship.enable = false;
     thunderbird.enable = false;
     brave.enable = false;
+    tmux.enable = false;
   };
 }
