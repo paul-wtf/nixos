@@ -1,5 +1,8 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, palette, ... }:
 let
+  base16Colors = lib.filterAttrs (name: _: lib.hasPrefix "base" name) palette.hex
+    // { base03 = palette.hex.muted; };
+
   # home-manager defines fish aliases only for interactive shells, and `fish -i` would also run
   # the interactive init (gpg updatestartuptty, prompt setup).
   runAliases = pkgs.writeText "nvim-run-aliases.fish" (lib.concatLines
@@ -339,6 +342,7 @@ in
       blink-cmp
       friendly-snippets
       mini-pairs
+      base16-nvim
       lualine-nvim
       nvim-web-devicons
       which-key-nvim
@@ -355,6 +359,60 @@ in
         vim.g.maplocalleader = " "
       '')
       ''
+        -- ── Colors ──────────────────────────────────────────────
+        vim.o.termguicolors = true
+        require("base16-colorscheme").setup(${lib.generators.toLua { } base16Colors})
+
+        local function restyle(groups, changes)
+          for _, group in ipairs(groups) do
+            local old = vim.api.nvim_get_hl(0, { name = group, link = false })
+            vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", old, changes))
+          end
+        end
+        -- base16 fills these, which would cover the terminal's transparent ground.
+        restyle({
+          "Normal", "NormalNC", "LineNr", "CursorLineNr", "SignColumn", "FoldColumn", "Folded",
+          "Conceal", "VertSplit", "StatusLine", "StatusLineNC", "TabLineFill", "TabLineSel",
+          "Pmenu", "BlinkCmpMenu", "BlinkCmpMenuBorder", "Error", "ErrorMsg",
+          "GitGutterAdd", "GitGutterChange", "GitGutterDelete", "GitGutterChangeDelete",
+          "DiffAdded", "DiffFile", "DiffLine", "DiffNewFile", "DiffRemoved",
+          "DiffviewNormal", "DiffviewSignColumn",
+        }, { bg = "NONE" })
+        vim.api.nvim_set_hl(0, "@diff.plus", { link = "DiffAdded" })
+        vim.api.nvim_set_hl(0, "@diff.minus", { link = "DiffRemoved" })
+        vim.api.nvim_set_hl(0, "@diff.delta", { link = "GitGutterChange" })
+        -- base16 puts popups on base00, which is the ground itself.
+        restyle({
+          "NormalFloat", "FloatBorder", "BlinkCmpDoc", "BlinkCmpDocBorder",
+          "BlinkCmpSignatureHelp", "BlinkCmpSignatureHelpBorder",
+        }, { bg = "${palette.hex.panel}" })
+        restyle({ "DiffviewDiffDelete" }, { bg = vim.api.nvim_get_hl(0, { name = "DiffDelete" }).bg })
+        restyle({ "PmenuSbar" }, { bg = "${palette.hex.surface}" })
+        restyle({ "PmenuThumb" }, { bg = "${palette.hex.line}" })
+        restyle({ "LineNr" }, { fg = "${palette.hex.muted}" })
+        restyle({ "VertSplit", "WinSeparator" }, { fg = "${palette.hex.line}" })
+        restyle({ "Comment", "Conditional", "TSConditional" }, { italic = true })
+        -- base16 leaves these undefined, so Neovim's and the plugins' own colors would show.
+        for target, groups in pairs({
+          DiffAdded = { "Added", "DiagnosticOk", "NeotestPassed" },
+          DiffRemoved = { "Removed" },
+          GitGutterChange = { "Changed" },
+          IncSearch = { "CurSearch" },
+          DiagnosticError = { "NeotestFailed" },
+          DiagnosticWarn = { "NeotestRunning", "NeotestWatching" },
+          Comment = { "NeotestSkipped" },
+          NonText = { "NeotestIndent", "NeotestExpandMarker" },
+          Directory = { "NeotestDir", "NeotestFile" },
+          Number = { "FzfLuaBufNr", "FzfLuaBufFlagAlt", "FzfLuaPathColNr", "FzfLuaPathLineNr" },
+          Special = { "NeotestMarked", "FzfLuaHeaderBind", "FzfLuaBufFlagCur", "FzfLuaTabMarker" },
+          Title = {
+            "NeotestAdapterName", "NeotestNamespace", "NeotestTarget", "NeotestWinSelect",
+            "FzfLuaHeaderText", "FzfLuaTabTitle", "FzfLuaLivePrompt", "FzfLuaLiveSym",
+          },
+        }) do
+          for _, group in ipairs(groups) do vim.api.nvim_set_hl(0, group, { link = target }) end
+        end
+
         local o = vim.opt
 
         o.number = true
@@ -536,8 +594,14 @@ in
         end
 
         -- ── UI ──────────────────────────────────────────────────
+        local lualine_theme = require("lualine.themes.base16")
+        for _, mode in ipairs({ "normal", "insert", "visual", "replace" }) do
+          lualine_theme[mode].a.gui = "bold"
+        end
+        lualine_theme.normal.c.bg = "NONE"
+        for _, section in pairs(lualine_theme.inactive) do section.bg = "NONE" end
         require("lualine").setup({
-          options = { globalstatus = true },
+          options = { globalstatus = true, theme = lualine_theme },
           sections = { lualine_x = { "lsp_status", "encoding", "fileformat", "filetype" } },
         })
         require("which-key").setup({})
@@ -933,6 +997,4 @@ in
       ''
     ];
   };
-
-  catppuccin.nvim.settings.transparent_background = true;
 }

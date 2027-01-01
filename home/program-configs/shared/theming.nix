@@ -21,5 +21,6 @@
     thunderbird.enable = false;
     brave.enable = false;
     tmux.enable = false;
+    nvim.enable = false;
   };
 }
