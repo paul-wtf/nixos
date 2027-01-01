@@ -1,4 +1,4 @@
-{ config, pkgs, palette, ... }:
+{ config, lib, pkgs, palette, ... }:
 let
   inherit (palette.hex) bg panel surface fg accent onAccent alert warn ok;
 
@@ -41,6 +41,70 @@ let
     @define-color thumbnail_bg_color ${surface};
     @define-color thumbnail_fg_color ${fg};
   '';
+
+  # QPalette::ColorRole order; the scheme file has no names. Qt 6 has Accent
+  # after these, which qt6ct copies from Highlight when the file leaves it out.
+  qtRoles = [
+    "WindowText" "Button" "Light" "Midlight" "Dark" "Mid"
+    "Text" "BrightText" "ButtonText" "Base" "Window" "Shadow"
+    "Highlight" "HighlightedText"
+    "Link" "LinkVisited"
+    "AlternateBase"
+    "NoRole"
+    "ToolTipBase" "ToolTipText"
+    "PlaceholderText"
+  ];
+
+  qtColors = {
+    WindowText = palette.fg;
+    Button = palette.surface;
+    Light = palette.base0F;
+    Midlight = palette.line;
+    Dark = palette.bg;
+    Mid = palette.panel;
+    Text = palette.fg;
+    BrightText = palette.fg;
+    ButtonText = palette.fg;
+    Base = palette.bg;
+    Window = palette.bg;
+    Shadow = palette.bg;
+    Highlight = palette.accent;
+    HighlightedText = palette.onAccent;
+    Link = palette.warn;
+    LinkVisited = palette.alert;
+    AlternateBase = palette.panel;
+    NoRole = palette.fg;
+    ToolTipBase = palette.surface;
+    ToolTipText = palette.fg;
+    PlaceholderText = palette.base0D;
+  };
+
+  qtDisabledColors = qtColors // {
+    WindowText = palette.base0F;
+    Text = palette.base0F;
+    ButtonText = palette.base0F;
+    BrightText = palette.base0F;
+    ToolTipText = palette.base0F;
+  };
+
+  qtColorScheme =
+    let
+      row = colors: lib.concatMapStringsSep ", " (role: "#ff${colors.${role}}") qtRoles;
+    in
+    pkgs.writeText "palette-qtct-colors.conf" ''
+      [ColorScheme]
+      active_colors=${row qtColors}
+      inactive_colors=${row qtColors}
+      disabled_colors=${row qtDisabledColors}
+    '';
+
+  qtctSettings.Appearance = {
+    style = "Fusion";
+    custom_palette = true;
+    color_scheme_path = "${qtColorScheme}";
+    # qtct does not fall back to the GTK icon theme.
+    icon_theme = config.gtk.iconTheme.name;
+  };
 in
 {
   catppuccin = {
@@ -51,20 +115,14 @@ in
 
     gtk.icon.enable = false;
 
-    # Qt theme via Kvantum.
-    kvantum.enable = true;
+    kvantum.enable = false;
   };
 
-  # Theme Qt apps (e.g. Prism Launcher) via Kvantum + qt6ct.
   qt = {
     enable = true;
     platformTheme.name = "qtct";
-    style = {
-      name = "kvantum";
-      package = pkgs.kdePackages.qtstyleplugin-kvantum;
-    };
-    # qt6ct does not fall back to the GTK icon theme.
-    qt6ctSettings.Appearance.icon_theme = config.gtk.iconTheme.name;
+    qt5ctSettings = qtctSettings;
+    qt6ctSettings = qtctSettings;
   };
 
   gtk = {

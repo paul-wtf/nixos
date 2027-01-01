@@ -287,7 +287,6 @@ in
     export HYPRCURSOR_SIZE=24
     export HYPRCURSOR_THEME=catppuccin-mocha-dark-cursors
     export QT_QPA_PLATFORMTHEME=qt6ct
-    export QT_STYLE_OVERRIDE=kvantum
   '';
 
   services.hyprpolkitagent.enable = true;
