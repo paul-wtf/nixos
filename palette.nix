@@ -1,3 +1,4 @@
+# The dotfiles repeat these values by hand: Theme.qml, zen.rasi and MangoHud.
 { lib }:
 let
   slots = {

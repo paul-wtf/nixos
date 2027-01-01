@@ -9,7 +9,9 @@ ground (`#1e1e2e`) keeps every pixel lit.
 
 This change moves all hosts to Black Metal (Bathory), a base16 scheme on a
 `#000000` ground, and puts the colors in one file. Changing the scheme later
-then means editing that file and the two dotfiles files that repeat its values.
+then means editing that file and the dotfiles files that repeat its values:
+`Theme.qml`, `zen.rasi`, `MangoHud.conf`, `presets.conf` and the alert hue in
+`accent.js`.
 
 ## Goals
 
@@ -26,6 +28,8 @@ then means editing that file and the two dotfiles files that repeat its values.
 - Brave's own chrome. The Catppuccin theme extension is removed and Brave falls
   back to its default dark theme. A black toolbar is a later step.
 - Thunderbird beyond its built-in dark theme.
+- A replacement for the Markdown style of `gh` and the Foliate theme. Both came
+  from the `catppuccin/nix` module and go with it.
 - The dotfiles files that no Nix host uses (`alacritty`, `starship.toml`,
   `kitty.conf`, `tmux.conf`, `hypr/mocha.conf`, `hypr/hyprqt6engine.conf`, the
   SDDM snippet). They stay Mocha.
@@ -132,13 +136,21 @@ Add `catppuccin-tmux`, the source of the tmux plugin, as a non-flake input.
   what the module ships today and lacks a fix for tmux 3.7 and later. The
   plugin's theme file sets every `@thm_*` color only if it is unset, so the
   config sets all of them from the palette first. Where the status line
-  used teal as its accent it uses the text color instead.
+  used teal as its accent it uses the text color instead, also in messages and
+  the command prompt. The colors set for the module blocks now take effect,
+  which they did not before.
 - fzf: `programs.fzf.colors`.
 - bat: the built-in `base16` theme, which follows the terminal's colors.
 - delta: removed lines in base08 and added lines in base0B, both on `panel`.
 - eza: nothing to set; it follows the terminal's colors.
 - Neovim: `base16-nvim`, set up with the sixteen slots. The background stays
-  transparent as it is now.
+  transparent as it is now. Some of the plugin's colors are replaced:
+  - Fills for added and deleted lines are mixed from base0B and base08 into
+    `bg`, because the plugin's own barely show. Changed lines are `surface`,
+    the changed text in them `line`.
+  - The selection and the selected completion are `line`. The selection and
+    changed text also set `fg`, because comments have the same gray as `line`.
+  - Warnings are base0A, the terminal's yellow slot.
 - fastfetch: peach and orange keys, `dim` separators.
 
 **Desktop** (Linux hosts):
@@ -149,18 +161,22 @@ Add `catppuccin-tmux`, the source of the tmux plugin, as a non-flake input.
   dialogs `panel`; cards and popovers `surface`.
 - Qt: Kvantum goes, and with it the `QT_STYLE_OVERRIDE=kvantum` export in
   `hyprland.nix`. qt6ct stays as the platform theme, with the Fusion style and
-  a color scheme file generated from the palette.
+  a color scheme file generated from the palette. qt5ct gets the same scheme.
+  Qt's Base role is `surface`, because Fusion draws empty checkboxes and fields
+  invisibly on `bg`. Disabled text is base0D.
 - Icons: Papirus-Dark with grey folders, from nixpkgs.
 - Cursor: unchanged in look. The same cursor theme comes from nixpkgs
   (`catppuccin-cursors.mochaDark`) instead of the module. Its name keeps the
   word Catppuccin; the cursor itself is black with a white outline.
 - SDDM: the Catppuccin SDDM theme from nixpkgs, recolored at build time by
   replacing each Mocha hex value with its Bathory counterpart. The build fails
-  if a color is left that the table does not cover.
+  if one of the 26 Mocha values is left. A new color that is not from Mocha
+  would pass.
 - Hyprland: border and shadow colors from the palette.
 - The Linux virtual console: `console.colors` from the palette. The module sets
   it to Mocha today, and removing the module would drop it without a trace.
-- hyprlock: all colors from the palette; the fallback accent is `accent`.
+- hyprlock: all colors from the palette; the fallback accent is `accent`. The
+  check color is base08, because a gray one does not stand out from the accent.
 - The seed files Quickshell's accent is written to (`quickshell.nix`).
 - The sudo askpass dialog: its fallback colors, and the new name of the rofi
   theme file.
@@ -179,6 +195,10 @@ with its alpha kept.
   `alert`, yellow and peach are `warn`, green and teal are base08, sky is
   `fg`, the rest are grays. A comment at the top of the block says that the
   names are slots, not hues.
+- `Theme.qml`: the status lights for `info` are teal and those for `system` are
+  `fg`. Other grays would look like the `neutral` lights.
+- Lyrics: the current line is dimmed until its syllables are sung. The accent
+  that marks the sung ones is now the text color.
 - `Theme.qml`: a switch `coverAccent`, off. The accent is the new `clrAccent`.
 - `CoverAccent.qml`: does nothing while the switch is off.
 - `accent.js`: the hue that cover accents keep away from moves from Mocha's red
@@ -186,13 +206,15 @@ with its alpha kept.
 - Ten literal Mocha colors in `BarButton.qml`, `SearchItem.qml` and
   `SearchResults.qml` become `Theme` references: six hex values and four
   written as `Qt.rgba`. One of the four passes 0 to 255 where QML expects 0 to
-  1 and is fixed on the way.
+  1 and is fixed on the way. The tile behind a search icon is `surface`.
 - The wallpaper's tower windows are tinted with the accent today. A gray
   accent would turn them gray, so they get a color of their own,
   `Theme.wallpaperLight`, the orange.
 - MangoHud: `MangoHud.conf` and `presets.conf`, which the desktop links in.
 - rofi: `catppuccin-zen.rasi` is renamed to `zen.rasi` and gets the Bathory
-  colors. `config.rasi`, `launcher.rasi` and `scripts/powermenu.sh` follow.
+  colors. `config.rasi`, `launcher.rasi` and `scripts/powermenu.sh` follow. The
+  current window in the window list is bold, because the accent no longer
+  marks it.
 
 The dotfiles repeat the palette by hand, because they also run without Nix.
 
@@ -240,7 +262,10 @@ Made by the owner, after comparing the candidates side by side in a preview:
 Made in this design and open to correction on the first look:
 
 - The fixed accent is the text gray, so the desktop has no accent color of its
-  own. Orange or peach would be a one-line change of the `accent` role.
+  own. Orange or peach would mean changing the `accent` role here, and
+  `clrAccent` in `Theme.qml` and the accent in `zen.rasi` in the dotfiles. The
+  role alone is not enough: the shell overwrites the accent of the window
+  border, rofi, hyprlock and rishot while it runs.
 - Alerts are orange and warnings peach, because the scheme has no red.
 - Qt moves from Kvantum to Fusion with a generated color scheme. Recoloring
   the Kvantum theme's SVGs was the alternative; it is fragile, because the SVGs

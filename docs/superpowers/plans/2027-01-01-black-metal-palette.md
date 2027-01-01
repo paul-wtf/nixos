@@ -547,6 +547,6 @@ Each step needs its own go-ahead.
 3. Optional live check of the shell before the switch: start a second Quickshell from the dotfiles checkout for a few seconds (`qs -p ~/git/dotfiles/.config/quickshell`), read its log for QML errors, stop it. It draws a second frame on screen while it runs and rewrites the accent files.
 4. Merge this repo's pull request.
 5. `nixos-rebuild switch` on the desktop. If the shell does not come up: `sudo nixos-rebuild switch --rollback`.
-6. Restart what keeps its old colors: `tmux kill-server`, kitty windows, Neovim, GTK and Qt apps, Thunderbird, Brave.
+6. Restart what keeps its old colors: `tmux kill-server`, kitty windows, Neovim, GTK and Qt apps, Thunderbird, Brave, Quickshell. Log out once to drop the old `QT_STYLE_OVERRIDE`.
 7. Look at the list under "How it is checked" in the spec. The login screen can be previewed without logging out: `sddm-greeter-qt6 --test-mode --theme /run/current-system/sw/share/sddm/themes/<name>`.
 8. Delete the branches and worktrees in both repositories.
