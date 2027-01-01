@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, palette, ... }:
 let
   askpassLayout = ''
     window {
@@ -70,20 +70,20 @@ let
   '';
 
   rofiTheme = pkgs.writeText "rofi-sudo-askpass.rasi" ''
-    @import "~/.config/rofi/catppuccin-zen.rasi"
+    @import "~/.config/rofi/zen.rasi"
     ${askpassLayout}
   '';
 
   # Used for a user without the rofi theme from the dotfiles.
   rofiFallbackTheme = pkgs.writeText "rofi-sudo-askpass-fallback.rasi" ''
     * {
-        bg:               #181825eb;
-        line:             #313244;
-        fg:               #cdd6f4;
-        fg-dim:           #a6adc8;
-        fg-muted:         #6c7086;
-        accent:           #94e2d5;
-        footer-bg:        #11111b66;
+        bg:               ${palette.hex.bg}eb;
+        line:             ${palette.hex.surface};
+        fg:               ${palette.hex.fg};
+        fg-dim:           ${palette.hex.base09};
+        fg-muted:         ${palette.hex.base0D};
+        accent:           ${palette.hex.accent};
+        footer-bg:        ${palette.hex.bg}66;
         font:             "JetBrainsMono Nerd Font 12";
         background-color: transparent;
         text-color:       @fg;
@@ -151,7 +151,7 @@ let
     [ -n "$caller" ] && mesg+=$'\n'"<span size=\"x-small\" alpha=\"45%\">via $(escape_pango "$caller")</span>"
 
     theme=${rofiFallbackTheme}
-    if [ -r "$HOME/.config/rofi/catppuccin-zen.rasi" ]; then
+    if [ -r "$HOME/.config/rofi/zen.rasi" ]; then
       theme=${rofiTheme}
     fi
 

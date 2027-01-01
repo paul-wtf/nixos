@@ -61,23 +61,19 @@
         "type": "github"
       }
     },
-    "catppuccin": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
+    "catppuccin-tmux": {
+      "flake": false,
       "locked": {
-        "lastModified": 1798302968,
-        "narHash": "sha256-jUxMUQjLVcKN42dlJ9asKGbQRe0zuuQEWRxLEMNJtic=",
+        "lastModified": 1792069074,
+        "narHash": "sha256-BIuMmx+UQR3pX692yRYQprpnSYxnusmydHUOVSnbTIU=",
         "owner": "catppuccin",
-        "repo": "nix",
-        "rev": "866d2ed4c1f72c0ace53edfbfbc970971c635c70",
+        "repo": "tmux",
+        "rev": "32d0a8d95d562dd064a62a09d41af136561ae659",
         "type": "github"
       },
       "original": {
         "owner": "catppuccin",
-        "repo": "nix",
+        "repo": "tmux",
         "type": "github"
       }
     },
@@ -104,11 +100,11 @@
     "dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1798762504,
-        "narHash": "sha256-muHcGU+GL2PeYyJXPIKN4UWcZ7Nf4cbhSPqoVklmqPY=",
+        "lastModified": 1798826593,
+        "narHash": "sha256-tf3zAtvuFaq0C+eVCPFBT6GF+965CvxwJJ4zonZaPGk=",
         "owner": "paul-wtf",
         "repo": "dotfiles",
-        "rev": "b1b88062caeda26878492d10009cd6c20e18f5cc",
+        "rev": "b7cbc4a3445655dd7cc2e186abeab9955ee688ee",
         "type": "github"
       },
       "original": {
@@ -321,7 +317,7 @@
       "inputs": {
         "ai-studio-skill": "ai-studio-skill",
         "antialgorithm": "antialgorithm",
-        "catppuccin": "catppuccin",
+        "catppuccin-tmux": "catppuccin-tmux",
         "disko": "disko",
         "dotfiles": "dotfiles",
         "home-manager": "home-manager",

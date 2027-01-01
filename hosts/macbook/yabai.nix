@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, pkgs, palette, ... }:
 let
   # yabai binary with its full path so skhd finds it reliably
   # (skhd launches commands via sh without the full user PATH).
@@ -184,9 +184,8 @@ in
     width = 2.0;                       # Hyprland border_size = 2 (sharp with hidpi)
     style = "round";                   # rounded corners matching Hyprland rounding
     order = "above";                   # border above the window -> corners visible
-    # Catppuccin sky to teal
-    active_color = "gradient(top_left=0xff89dceb,bottom_right=0xff94e2d5)";
-    # Catppuccin surface1, alpha first
-    inactive_color = "0xaa45475a";
+    # Alpha first.
+    active_color = "0xff${palette.accent}";
+    inactive_color = "0xaa${palette.line}";
   };
 }

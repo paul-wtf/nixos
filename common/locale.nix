@@ -1,4 +1,4 @@
-{ ... }:
+{ palette, ... }:
 {
   time.timeZone = "Europe/Berlin";
   
@@ -18,5 +18,10 @@
   services.xserver.xkb.layout = "de";
 
   console.keyMap = "de";
+  # Same order as kitty's color0 to color15.
+  console.colors = with palette; [
+    base00 base08 base0B base0A base0D base0E base0C base05
+    muted  base08 base0B base0A base0D base0E base0C base07
+  ];
 }
 

@@ -64,7 +64,7 @@ index 0fefb7f..18bc218 100644
 +    /** Accent of the interface. New drawings start in brand, so shots keep one look. */
 +    readonly property color vermilion: /^#[0-9a-fA-F]{6}$/.test(Quickshell.env("RISHOT_ACCENT") || "")
 +        ? Quickshell.env("RISHOT_ACCENT") : brand
-+    readonly property color onAccent:  vermilion.hslLightness > 0.6 ? "#11111b" : white
++    readonly property color onAccent:  vermilion.hslLightness > 0.6 ? "@onAccent@" : white
      readonly property color white:     "#ffffff"
      readonly property color idle:      "#c4ccda"
      readonly property color sep:       "#313a4d"

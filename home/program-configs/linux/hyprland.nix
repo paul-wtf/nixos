@@ -1,15 +1,11 @@
-{ pkgs, ... }:
+{ pkgs, palette, ... }:
 let
-  teal  = "94e2d5";
-  crust = "11111b";
-  surface = "45475a";
-
   rgb  = hex: "rgb(${hex})";
   rgba = hex: alpha: "rgba(${hex}${alpha})";
 
   tesseract = pkgs.tesseract.override { enableLanguages = [ "deu" "eng" ]; };
 
-  rishot = pkgs.callPackage ./rishot.nix { inherit tesseract; };
+  rishot = pkgs.callPackage ./rishot.nix { inherit tesseract palette; };
 
   screenshot = pkgs.writeShellApplication {
     name = "screenshot";
@@ -33,7 +29,7 @@ let
             mkdir -p "$(dirname "$conf")"
             echo '{ "copyToDisk": true, "copyOnSave": true, "skipSaveDialog": true }' > "$conf"
           fi
-          # Quickshell writes the cover's accent there for hyprlock.
+          # Quickshell writes its accent there for hyprlock.
           accent=$(sed -n 's/.*accent = rgb(\(.*\))$/#\1/p' "$HOME/.local/state/quickshell/accent-hyprlock.conf" || true)
           RISHOT_ACCENT="$accent" RISHOT_SAVEDIR="$dir" exec rishot
           ;;
@@ -162,13 +158,12 @@ in
           gaps_in = 3;
           # Quickshell's Theme.qml sends gaps_out and active_border again at
           # runtime. gaps_out has to equal what it sends; the top is the value
-          # below a bar. The teal active_border is only the fallback, the cover's
-          # accent replaces it.
+          # below a bar. This active_border is only the fallback.
           gaps_out = { top = 6; right = 16; bottom = 16; left = 16; };
           border_size = 2;
           col = {
-            active_border = rgb teal;
-            inactive_border = rgba surface "00";
+            active_border = rgb palette.accent;
+            inactive_border = rgba palette.line "00";
           };
           resize_on_border = false;
           allow_tearing = false;
@@ -181,7 +176,7 @@ in
           rounding_power = 2;
           active_opacity = 1.0;
           inactive_opacity = 1.0;
-          shadow = { enabled = true; range = 4; render_power = 3; color = rgba crust "ee"; };
+          shadow = { enabled = true; range = 4; render_power = 3; color = rgba palette.bg "ee"; };
           blur = { enabled = true; size = 6; passes = 2; vibrancy = 0.1696; new_optimizations = true; };
           motion_blur = { enabled = true; samples = 7; };
         };
@@ -287,7 +282,6 @@ in
     export HYPRCURSOR_SIZE=24
     export HYPRCURSOR_THEME=catppuccin-mocha-dark-cursors
     export QT_QPA_PLATFORMTHEME=qt6ct
-    export QT_STYLE_OVERRIDE=kvantum
   '';
 
   services.hyprpolkitagent.enable = true;

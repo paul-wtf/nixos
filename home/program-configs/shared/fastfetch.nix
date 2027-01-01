@@ -1,10 +1,8 @@
-{ ... }:
+{ palette, ... }:
 let
-  # Catppuccin Mocha, matching the Starship powerline scheme (starship.nix):
-  # system block teal, hardware block sky, dimmed parts overlay0.
-  teal = "38;2;148;226;213";
-  sky = "38;2;137;220;235";
-  dim = "38;2;108;112;134";
+  sys = "38;2;${palette.rgb.base0B}";
+  hw = "38;2;${palette.rgb.base0A}";
+  dim = "38;2;${palette.rgb.dim}";
   m = type: key: keyColor: { inherit type key keyColor; };
 in
 {
@@ -22,9 +20,9 @@ in
         {
           type = "title";
           color = {
-            user = teal;
+            user = sys;
             at = dim;
-            host = sky;
+            host = hw;
           };
         }
         {
@@ -32,20 +30,20 @@ in
           format = "─────────────────────";
           outputColor = dim;
         }
-        (m "os" "OS" teal)
+        (m "os" "OS" sys)
         # Only the board/device name, without the firmware version string after it
-        ((m "host" "Host" teal) // { format = "{name}"; })
-        (m "kernel" "Kernel" teal)
-        (m "uptime" "Uptime" teal)
-        (m "packages" "Packages" teal)
-        (m "shell" "Shell" teal)
-        (m "terminal" "Terminal" teal)
-        (m "wm" "WM" teal)
-        (m "cpu" "CPU" sky)
-        (m "gpu" "GPU" sky)
-        (m "memory" "RAM" sky)
-        (m "disk" "Disk" sky)
-        (m "display" "Display" sky)
+        ((m "host" "Host" sys) // { format = "{name}"; })
+        (m "kernel" "Kernel" sys)
+        (m "uptime" "Uptime" sys)
+        (m "packages" "Packages" sys)
+        (m "shell" "Shell" sys)
+        (m "terminal" "Terminal" sys)
+        (m "wm" "WM" sys)
+        (m "cpu" "CPU" hw)
+        (m "gpu" "GPU" hw)
+        (m "memory" "RAM" hw)
+        (m "disk" "Disk" hw)
+        (m "display" "Display" hw)
         { type = "break"; }
         {
           type = "colors";

@@ -1,15 +1,15 @@
-{ config, lib, pkgs, dotfiles, ... }:
+{ config, lib, pkgs, dotfiles, palette, ... }:
 let
   stateDir = "${config.home.homeDirectory}/.local/state/quickshell";
 
-  # Theme.qml's own output for the teal fallback without a frame.
+  # Theme.qml's own output without a frame.
   rofiSeed = pkgs.writeText "rofi-live.rasi" ''
-    * { accent: #94e2d5; selected-bg: #94e2d524; }
-    element-text { highlight: bold #94e2d5; }
+    * { accent: ${palette.hex.accent}; selected-bg: ${palette.hex.accent}24; }
+    element-text { highlight: bold ${palette.hex.accent}; }
     window { y-offset: 0px; }
   '';
   hyprlockSeed = pkgs.writeText "accent-hyprlock.conf" ''
-    $accent = rgb(94e2d5)
+    $accent = rgb(${palette.accent})
   '';
 
   # Qt Quick only loads compiled shaders, and the .qsb format follows the Qt
