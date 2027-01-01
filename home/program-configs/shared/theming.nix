@@ -17,5 +17,6 @@
     bat.enable = false;
     delta.enable = false;
     eza.enable = false;
+    starship.enable = false;
   };
 }
