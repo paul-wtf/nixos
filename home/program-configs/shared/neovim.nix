@@ -361,6 +361,8 @@ in
       ''
         -- ── Colors ──────────────────────────────────────────────
         vim.o.termguicolors = true
+        -- Pinned: a terminal that later reports a light background would reset every highlight.
+        vim.o.background = "dark"
         require("base16-colorscheme").setup(${lib.generators.toLua { } base16Colors})
 
         local function restyle(groups, changes)
@@ -374,7 +376,7 @@ in
           "Normal", "NormalNC", "LineNr", "CursorLineNr", "SignColumn", "FoldColumn", "Folded",
           "Conceal", "VertSplit", "StatusLine", "StatusLineNC", "TabLineFill", "TabLineSel",
           "Pmenu", "BlinkCmpMenu", "BlinkCmpMenuBorder", "Error", "ErrorMsg",
-          "GitGutterAdd", "GitGutterChange", "GitGutterDelete", "GitGutterChangeDelete",
+          "GitGutterAdd", "GitGutterChange", "GitGutterDelete",
           "DiffAdded", "DiffFile", "DiffLine", "DiffNewFile", "DiffRemoved",
           "DiffviewNormal", "DiffviewSignColumn",
         }, { bg = "NONE" })
@@ -386,12 +388,29 @@ in
           "NormalFloat", "FloatBorder", "BlinkCmpDoc", "BlinkCmpDocBorder",
           "BlinkCmpSignatureHelp", "BlinkCmpSignatureHelpBorder",
         }, { bg = "${palette.hex.panel}" })
-        restyle({ "DiffviewDiffDelete" }, { bg = vim.api.nvim_get_hl(0, { name = "DiffDelete" }).bg })
+        -- base16's diff fills barely show on black.
+        local function mix(color, share)
+          local result = "#"
+          for i = 2, 6, 2 do
+            local ground = tonumber(("${palette.hex.bg}"):sub(i, i + 1), 16)
+            local channel = tonumber(color:sub(i, i + 1), 16)
+            result = result .. string.format("%02x", math.floor(ground + (channel - ground) * share + 0.5))
+          end
+          return result
+        end
+        restyle({ "DiffAdd" }, { bg = mix("${palette.hex.base0B}", 0.2) })
+        restyle({ "DiffDelete" }, { bg = mix("${palette.hex.base08}", 0.35) })
+        restyle({ "DiffChange" }, { bg = "${palette.hex.panel}" })
+        restyle({ "DiffText" }, { bg = "${palette.hex.surface}", bold = true })
+        vim.api.nvim_set_hl(0, "DiffTextAdd", { link = "DiffText" })
+        restyle({ "DiffviewDiffDelete", "DiffviewDiffAddAsDelete" },
+          { bg = vim.api.nvim_get_hl(0, { name = "DiffDelete" }).bg })
         restyle({ "PmenuSbar" }, { bg = "${palette.hex.surface}" })
         restyle({ "PmenuThumb" }, { bg = "${palette.hex.line}" })
         restyle({ "LineNr" }, { fg = "${palette.hex.muted}" })
         restyle({ "VertSplit", "WinSeparator" }, { fg = "${palette.hex.line}" })
         restyle({ "Comment", "Conditional", "TSConditional" }, { italic = true })
+        restyle({ "Visual", "PmenuSel" }, { bold = true })
         -- base16 leaves these undefined, so Neovim's and the plugins' own colors would show.
         for target, groups in pairs({
           DiffAdded = { "Added", "DiagnosticOk", "NeotestPassed" },
