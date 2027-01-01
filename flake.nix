@@ -84,7 +84,7 @@
         hmDefaults
         {
           home-manager.extraSpecialArgs = { inherit dotfiles rodecaster-volume-bridge nixcord catppuccin-tmux palette humanizer claudeSkills llm-agents; };
-          home-manager.users.paul =import ./home/home-linux.nix;
+          home-manager.users.paul = import ./home/home-linux.nix;
         }
       ];
     };
